@@ -28,8 +28,8 @@ const defaultSiteConfig = {
   guarantees: [
     { icon: "fa-shield-halved", title: "Lisensi Lifetime", desc: "Sekali bayar untuk selamanya tanpa biaya berlangganan bulanan." },
     { icon: "fa-download", title: "Installer Instan", desc: "Link download & serial key resmi langsung aktif seketika." },
-    { icon: "fa-headset", title: "Support Remote 24/7", desc: "Bantuan instalasi gratis via AnyDesk / TeamViewer." },
-    { icon: "fa-rotate-left", title: "Garansi Uang Kembali", desc: "Garansi 100% 14 Hari bila software tidak sesuai spesifikasi." }
+    { icon: "fa-headset", title: "Support Remote Setup", desc: "Bantuan instalasi gratis via AnyDesk / TeamViewer." },
+    { icon: "fa-screwdriver-wrench", title: "Garansi", desc: "Dukungan pembaruan versi & jaminan perbaikan bug s&k berlaku." }
   ]
 };
 
@@ -328,14 +328,31 @@ function saveDynamicHeroSlides(slidesArray) {
 
 function getDynamicSiteConfig() {
   const custom = localStorage.getItem("sk_site_config");
+  let cfg = defaultSiteConfig;
   if (custom) {
     try {
-      return { ...defaultSiteConfig, ...JSON.parse(custom) };
+      cfg = { ...defaultSiteConfig, ...JSON.parse(custom) };
     } catch (e) {
-      return defaultSiteConfig;
+      cfg = defaultSiteConfig;
     }
   }
-  return defaultSiteConfig;
+  if (cfg.guarantees && Array.isArray(cfg.guarantees)) {
+    cfg.guarantees = cfg.guarantees.map(g => {
+      let title = g.title || "";
+      let desc = g.desc || "";
+      let icon = g.icon || "fa-shield-halved";
+      if (title.includes("24/7")) {
+        title = title.replace(/\s*24\/7/gi, " Setup");
+      }
+      if (title.toLowerCase().includes("uang kembali") || title.toLowerCase().includes("garansi 100%")) {
+        title = "Garansi Maintenance";
+        desc = "Dukungan pembaruan versi & jaminan perbaikan bug secara gratis.";
+        icon = "fa-screwdriver-wrench";
+      }
+      return { icon, title, desc };
+    });
+  }
+  return cfg;
 }
 
 function saveDynamicSiteConfig(configObj) {
