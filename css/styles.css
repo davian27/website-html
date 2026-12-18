@@ -892,6 +892,13 @@ button, input, select {
   transition: var(--transition-normal);
 }
 
+.software-editor-modal {
+  width: fit-content;
+  min-width: min(100%, 30rem);
+  max-width: min(1100px, calc(100vw - 3rem));
+  height: fit-content;
+}
+
 .modal-backdrop.active .modal-card {
   transform: scale(1);
 }
@@ -1471,7 +1478,7 @@ button, input, select {
 
 .software-list-editor {
   min-width: 0;
-  padding: 1rem;
+  padding: 1.25rem;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -1484,7 +1491,7 @@ button, input, select {
 .software-list-help {
   margin: 0 0 0.9rem;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   line-height: 1.5;
 }
 
@@ -1501,13 +1508,17 @@ button, input, select {
 }
 
 .software-entry-row.feature-entry {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(110px, 0.8fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 0.8fr) auto;
+}
+
+.software-detail-editors {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .software-entry-row .editor-input {
   min-width: 0;
-  padding: 0.65rem 0.75rem;
-  font-size: 0.85rem;
+  padding: 0.8rem 0.9rem;
+  font-size: 0.95rem;
 }
 
 .software-entry-remove,
@@ -1687,6 +1698,12 @@ html, body {
 
 /* Tablet & Mobile Breakpoints (max-width: 868px) */
 @media (max-width: 868px) {
+  .software-editor-modal {
+    width: 100%;
+    min-width: 0;
+    max-width: calc(100vw - 2rem);
+  }
+
   .navbar {
     padding: 0.75rem 1rem;
     position: sticky;
