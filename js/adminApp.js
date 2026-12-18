@@ -108,7 +108,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   await checkAuthSession();
   initTheme();
   populateSiteSettingsForm();
-  renderAdminHeroSlides();
   renderSoftwareTable();
   renderTestimonialsAdmin();
   renderFaqsAdmin();
