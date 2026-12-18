@@ -1,0 +1,32 @@
+# Catatan checklist lokal, tidak perlu ikut dipush ke GitHub
+PRODUCTION_READINESS.md
+PRODUCTION_SETUP.md
+js/runtimeConfig.js
+dist/
+
+# Environment lokal/deployment (gunakan .env.example untuk template tanpa rahasia)
+.env
+.env.*
+!.env.example
+
+# Dependency dan konfigurasi deployment lokal
+node_modules/
+.vercel/
+
+# Artefak editor dan sistem operasi
+.vscode/
+.idea/
+.history/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+
+# Log dan cache development
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.cache/
+.eslintcache

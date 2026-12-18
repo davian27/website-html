@@ -2,10 +2,26 @@
  * Article App Logic - Blog Portal & Article Writer Editor
  */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  if (typeof loadSiteContentFromCloud === "function") {
+    await Promise.race([
+      loadSiteContentFromCloud(),
+      new Promise(resolve => setTimeout(resolve, 5000))
+    ]);
+  }
   let currentCategory = "all";
   let searchQuery = "";
   let currentArticles = [];
+  const currentPageCopy = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+  }
+
+  function safeImageUrl(value) {
+    const url = String(value || "assets/hero.png");
+    return /^(https?:\/\/|\/|assets\/)[^<>"']+$/i.test(url) ? url : "assets/hero.png";
+  }
 
   // DOM Elements
   const articlesGrid = document.getElementById("articlesGrid");
@@ -49,6 +65,23 @@ document.addEventListener("DOMContentLoaded", () => {
   function initTheme() {
     const savedTheme = localStorage.getItem("sk_theme") || "dark";
     document.documentElement.setAttribute("data-theme", savedTheme);
+    if (typeof getDynamicVisualTheme === "function") {
+      const colors = getDynamicVisualTheme();
+      const safeColor = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || "") ? value : fallback;
+      document.documentElement.style.setProperty("--accent-blue", safeColor(colors.accentBlue, "#3b82f6"));
+      document.documentElement.style.setProperty("--accent-emerald", safeColor(colors.accentEmerald, "#10b981"));
+      document.documentElement.style.setProperty("--accent-amber", safeColor(colors.accentAmber, "#f59e0b"));
+      document.documentElement.style.setProperty("--accent-rose", safeColor(colors.accentRose, "#f43f5e"));
+    }
+    const copy = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
+    document.querySelectorAll("[data-site-copy]").forEach(el => {
+      if (typeof copy[el.dataset.siteCopy] === "string") el.textContent = copy[el.dataset.siteCopy];
+    });
+    document.querySelectorAll("[data-site-placeholder]").forEach(el => {
+      if (typeof copy[el.dataset.sitePlaceholder] === "string") el.placeholder = copy[el.dataset.sitePlaceholder];
+    });
+    const siteConfig = typeof getDynamicSiteConfig === "function" ? getDynamicSiteConfig() : null;
+    if (siteConfig) document.querySelectorAll(".site-store-name").forEach(el => { el.textContent = siteConfig.storeName || ""; });
     const themeBtn = document.getElementById("themeToggleBtn");
     if (themeBtn) {
       const icon = themeBtn.querySelector("i");
@@ -90,8 +123,8 @@ document.addEventListener("DOMContentLoaded", () => {
           <div style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;">
             <i class="fa-solid fa-newspaper"></i>
           </div>
-          <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Tidak Ada Artikel Ditemukan</h3>
-          <p style="color: var(--text-secondary);">Coba sesuaikan kata kunci pencarian atau buat artikel baru!</p>
+          <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">${escapeHtml(currentPageCopy.articleEmptyTitle || "Tidak Ada Artikel Ditemukan")}</h3>
+          <p style="color: var(--text-secondary);">${escapeHtml(currentPageCopy.articleEmptyDescription || "Coba sesuaikan kata kunci pencarian atau buat artikel baru!")}</p>
         </div>
       `;
       return;
@@ -99,24 +132,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
     articlesGrid.innerHTML = filtered.map(art => `
       <article class="article-card" data-id="${art.id}">
-        <div class="article-card-cover" style="background-image: url('${art.image}');">
+          <div class="article-card-cover" style="background-image: url('${escapeHtml(safeImageUrl(art.image))}');">
           <div class="article-card-overlay"></div>
-          <span class="article-badge" style="background: ${art.accentColor || '#3b82f6'};">${art.category}</span>
+          <span class="article-badge" style="background: ${/^#[0-9a-f]{6}$/i.test(art.accentColor || "") ? art.accentColor : "#3b82f6"};">${escapeHtml(art.category)}</span>
         </div>
         <div class="article-card-body">
           <div class="article-meta">
-            <span><i class="fa-regular fa-calendar"></i> ${art.date}</span>
-            <span><i class="fa-regular fa-clock"></i> ${art.readTime}</span>
+            <span><i class="fa-regular fa-calendar"></i> ${escapeHtml(art.date)}</span>
+            <span><i class="fa-regular fa-clock"></i> ${escapeHtml(art.readTime)}</span>
           </div>
-          <h3 class="article-card-title">${art.title}</h3>
-          <p class="article-card-excerpt">${art.excerpt}</p>
+          <h3 class="article-card-title">${escapeHtml(art.title)}</h3>
+          <p class="article-card-excerpt">${escapeHtml(art.excerpt)}</p>
           <div class="article-card-footer">
             <div class="article-author">
-              <div class="author-avatar-sm">${art.author.charAt(0)}</div>
-              <span class="author-name-sm">${art.author}</span>
+              <div class="author-avatar-sm">${escapeHtml(art.author.charAt(0))}</div>
+              <span class="author-name-sm">${escapeHtml(art.author)}</span>
             </div>
             <button class="btn-secondary read-article-btn" data-id="${art.id}" style="padding: 0.45rem 0.95rem; font-size: 0.82rem;">
-              Baca <i class="fa-solid fa-arrow-right"></i>
+              ${escapeHtml(currentPageCopy.articleReadButton || "Baca")} <i class="fa-solid fa-arrow-right"></i>
             </button>
           </div>
         </div>
@@ -147,10 +180,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     readerTitle.textContent = art.title;
     readerCategory.textContent = art.category;
-    readerCategory.style.background = art.accentColor || "#3b82f6";
-    readerMeta.innerHTML = `<i class="fa-regular fa-user"></i> ${art.author} &bull; <i class="fa-regular fa-calendar"></i> ${art.date} &bull; <i class="fa-regular fa-clock"></i> ${art.readTime}`;
-    readerImage.src = art.image;
-    readerBody.innerHTML = art.content;
+    readerCategory.style.background = /^#[0-9a-f]{6}$/i.test(art.accentColor || "") ? art.accentColor : "#3b82f6";
+    readerMeta.innerHTML = `<i class="fa-regular fa-user"></i> ${escapeHtml(art.author)} &bull; <i class="fa-regular fa-calendar"></i> ${escapeHtml(art.date)} &bull; <i class="fa-regular fa-clock"></i> ${escapeHtml(art.readTime)}`;
+    readerImage.src = safeImageUrl(art.image);
+    readerBody.innerHTML = sanitizeArticleHtml(art.content);
 
     readerModal.classList.add("active");
     document.body.style.overflow = "hidden";
@@ -209,8 +242,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const contentVal = inputContent.value || "<p style='color:var(--text-muted);'>Tulis konten artikel Anda di kolom sebelah kiri untuk melihat hasil tampilan di sini...</p>";
 
     livePreview.innerHTML = `
-      <h2 style="font-size: 1.6rem; font-weight: 800; margin-bottom: 1rem; color: var(--text-primary);">${titleVal}</h2>
-      <div class="article-formatted-content">${contentVal}</div>
+      <h2 style="font-size: 1.6rem; font-weight: 800; margin-bottom: 1rem; color: var(--text-primary);">${escapeHtml(titleVal)}</h2>
+      <div class="article-formatted-content">${sanitizeArticleHtml(contentVal)}</div>
     `;
   }
 

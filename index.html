@@ -38,15 +38,15 @@
       <div class="nav-container">
         <a href="#" class="brand-logo">
           <div class="brand-icon"><i class="fa-solid fa-code"></i></div>
-          <div class="brand-text">Software<span>Katalog</span></div>
+          <div class="brand-text site-store-name">SoftwareKatalog.id</div>
         </a>
 
         <ul class="nav-menu">
-          <li><a href="#hero" class="nav-link">Beranda</a></li>
-          <li><a href="#katalog" class="nav-link">Produk</a></li>
-          <li><a href="/artikel" class="nav-link">Blog</a></li>
-          <li><a href="#alamat" class="nav-link">Alamat</a></li>
-          <li><a href="#faq" class="nav-link">FAQ</a></li>
+          <li><a href="#hero" class="nav-link" data-site-copy="navHome">Beranda</a></li>
+          <li><a href="#katalog" class="nav-link" data-site-copy="navProducts">Produk</a></li>
+          <li><a href="/artikel" class="nav-link" data-site-copy="navBlog">Blog</a></li>
+          <li><a href="#alamat" class="nav-link" data-site-copy="navAddress">Alamat</a></li>
+          <li><a href="#faq" class="nav-link" data-site-copy="navFaq">FAQ</a></li>
         </ul>
 
         <div class="nav-actions">
@@ -54,7 +54,7 @@
             <i class="fa-solid fa-sun"></i>
           </button>
           <a href="https://wa.me/6285165655759?text=Halo%20Admin,%20saya%20ingin%20konsultasi%20software%20bisnis" target="_blank" class="btn-primary btn-whatsapp site-wa-link">
-            <i class="fa-brands fa-whatsapp"></i> 0851-6565-5759
+            <i class="fa-brands fa-whatsapp"></i> <span class="site-whatsapp-display">0851-6565-5759</span>
           </a>
           <button id="mobileMenuToggle" class="mobile-menu-toggle" aria-label="Toggle Menu" title="Toggle Menu Mobile">
             <i class="fa-solid fa-bars"></i>
@@ -68,36 +68,36 @@
       <div class="hero-grid">
         <div class="hero-content">
           <div id="heroBadgeText" class="hero-badge">
-            <i class="fa-solid fa-sparkles"></i> Software Desktop & Cloud Gen 2026
+            <i class="fa-solid fa-sparkles"></i> <span id="heroBadgeLabel">Software Desktop & Cloud Gen 2026</span>
           </div>
           <h1 id="heroTitleText" class="hero-title">
-            Solusi Software <span>Kasir & ERP</span> Terbaik untuk Bisnis Anda
+            <span id="heroTitlePrefix">Solusi Software </span><span id="heroTitleHighlight">Kasir & ERP</span><span id="heroTitleSuffix"> Terbaik untuk Bisnis Anda</span>
           </h1>
           <p id="heroDescText" class="hero-desc">
-            Kelola transaksi kasir, stok gudang, laporan laba rugi, hingga nota digital WhatsApp secara otomatis. <strong>Lisensi sekali bayar untuk selamanya (Lifetime)</strong> tanpa biaya bulanan tersembunyi.
+            <span id="heroDescLabel">Kelola transaksi kasir, stok gudang, laporan laba rugi, hingga nota digital WhatsApp secara otomatis. Lisensi sekali bayar untuk selamanya (Lifetime) tanpa biaya bulanan tersembunyi.</span>
           </p>
           
           <div class="hero-cta">
             <a href="#katalog" class="btn-primary">
-              <i class="fa-solid fa-layer-group"></i> Jelajahi Katalog Software
+              <i class="fa-solid fa-layer-group"></i> <span data-site-copy="heroCtaCatalog">Jelajahi Katalog Software</span>
             </a>
             <a href="#keunggulan" class="btn-secondary">
-              <i class="fa-solid fa-circle-info"></i> Tentang Kami
+              <i class="fa-solid fa-circle-info"></i> <span data-site-copy="heroCtaAbout">Tentang Kami</span>
             </a>
           </div>
 
           <div class="hero-stats">
             <div class="stat-item">
               <span id="statUsers" class="stat-num">1,500+</span>
-              <span class="stat-label">Pengguna Aktif</span>
+              <span class="stat-label" data-site-config="statUsersLabel">Pengguna Aktif</span>
             </div>
             <div class="stat-item">
               <span id="statLicense" class="stat-num">100%</span>
-              <span class="stat-label">Lisensi Lifetime</span>
+              <span class="stat-label" data-site-config="statLicenseLabel">Lisensi Lifetime</span>
             </div>
             <div class="stat-item">
               <span id="statRating" class="stat-num">4.9/5</span>
-              <span class="stat-label">Kepuasan Pelanggan</span>
+              <span class="stat-label" data-site-config="statRatingLabel">Kepuasan Pelanggan</span>
             </div>
           </div>
         </div>
@@ -120,38 +120,38 @@
     <!-- Software Catalog Section -->
     <section id="katalog" class="catalog-section">
       <div class="section-header">
-        <span class="section-tag">Katalog Pilihan</span>
-        <h2 class="section-title">Software Siap Pakai</h2>
-        <p class="section-subtitle">Pilih aplikasi software yang sesuai dengan bidang usaha Anda. Dilengkapi fitur lengkap, mudah digunakan, dan dapat disesuaikan.</p>
+        <span class="section-tag" data-site-copy="catalogTag">Katalog Pilihan</span>
+        <h2 class="section-title" data-site-copy="catalogTitle">Software Siap Pakai</h2>
+        <p class="section-subtitle" data-site-copy="catalogDescription">Pilih aplikasi software yang sesuai dengan bidang usaha Anda. Dilengkapi fitur lengkap, mudah digunakan, dan dapat disesuaikan.</p>
       </div>
 
       <div class="catalog-controls">
         <!-- Live Search Input -->
         <div class="search-box-wrapper">
           <i class="fa-solid fa-magnifying-glass search-icon"></i>
-          <input type="text" id="searchInput" class="search-input" placeholder="Cari nama software atau fitur (contoh: Kasir, Resep, WhatsApp, Barcode)...">
+          <input type="text" id="searchInput" class="search-input" data-site-placeholder="catalogSearchPlaceholder" placeholder="Cari nama software atau fitur (contoh: Kasir, Resep, WhatsApp, Barcode)...">
           <button id="searchClearBtn" class="search-clear-btn"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <!-- Category Filter Pills -->
         <div class="filter-categories">
           <button class="filter-btn active" data-category="all">
-            <i class="fa-solid fa-border-all"></i> Semua Software
+            <i class="fa-solid fa-border-all"></i> <span data-site-copy="filterAll">Semua Software</span>
           </button>
           <button class="filter-btn" data-category="pos">
-            <i class="fa-solid fa-calculator"></i> Kasir & POS
+            <i class="fa-solid fa-calculator"></i> <span data-site-copy="filterPos">Kasir & POS</span>
           </button>
           <button class="filter-btn" data-category="resto">
-            <i class="fa-solid fa-utensils"></i> Resto & Cafe
+            <i class="fa-solid fa-utensils"></i> <span data-site-copy="filterResto">Resto & Cafe</span>
           </button>
           <button class="filter-btn" data-category="inventory">
-            <i class="fa-solid fa-boxes-packing"></i> Inventaris & ERP
+            <i class="fa-solid fa-boxes-packing"></i> <span data-site-copy="filterInventory">Inventaris & ERP</span>
           </button>
           <button class="filter-btn" data-category="health">
-            <i class="fa-solid fa-kit-medical"></i> Apotek & Klinik
+            <i class="fa-solid fa-kit-medical"></i> <span data-site-copy="filterHealth">Apotek & Klinik</span>
           </button>
           <button class="filter-btn" data-category="service">
-            <i class="fa-solid fa-wrench"></i> Jasa & Service
+            <i class="fa-solid fa-wrench"></i> <span data-site-copy="filterService">Jasa & Service</span>
           </button>
         </div>
       </div>
@@ -165,9 +165,9 @@
     <!-- Key Features & Advantages Section -->
     <section id="keunggulan" class="info-section">
       <div class="section-header">
-        <span class="section-tag">Mengapa Memilih Kami</span>
-        <h2 class="section-title">Keunggulan SoftwareKatalog.id</h2>
-        <p class="section-subtitle">Dibuat khusus menggunakan arsitektur modern yang cepat, aman, dan tanpa ketergantungan koneksi internet (Offline-First).</p>
+        <span class="section-tag" data-site-copy="whyTag">Mengapa Memilih Kami</span>
+        <h2 class="section-title" data-site-copy="whyTitle">Keunggulan SoftwareKatalog.id</h2>
+        <p class="section-subtitle" data-site-copy="whyDescription">Dibuat khusus menggunakan arsitektur modern yang cepat, aman, dan tanpa ketergantungan koneksi internet (Offline-First).</p>
       </div>
 
       <div class="guarantee-grid" style="grid-template-columns: repeat(2, 1fr); gap: 2rem;">
@@ -176,8 +176,8 @@
             <i class="fa-solid fa-key"></i>
           </div>
           <div>
-            <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem;">Lisensi Sekali Bayar (Lifetime)</h3>
-            <p style="font-size: 0.88rem; color: var(--text-secondary);">Tidak ada biaya langganan tahunan/bulanan. Hemat hingga jutaan rupiah setiap tahunnya untuk operasional bisnis Anda.</p>
+            <h3 data-site-copy="advantage1Title" style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem;">Lisensi Sekali Bayar (Lifetime)</h3>
+            <p data-site-copy="advantage1Description" style="font-size: 0.88rem; color: var(--text-secondary);">Tidak ada biaya langganan tahunan/bulanan. Hemat hingga jutaan rupiah setiap tahunnya untuk operasional bisnis Anda.</p>
           </div>
         </div>
 
@@ -186,8 +186,8 @@
             <i class="fa-solid fa-wifi-slash"></i>
           </div>
           <div>
-            <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem;">Offline First & Cloud Backup</h3>
-            <p style="font-size: 0.88rem; color: var(--text-secondary);">Software dapat beroperasi 100% tanpa internet sehingga toko tetap melayani kasir saat jaringan terputus. Data tersimpan aman di PC Anda.</p>
+            <h3 data-site-copy="advantage2Title" style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem;">Offline First & Cloud Backup</h3>
+            <p data-site-copy="advantage2Description" style="font-size: 0.88rem; color: var(--text-secondary);">Software dapat beroperasi 100% tanpa internet sehingga toko tetap melayani kasir saat jaringan terputus. Data tersimpan aman di PC Anda.</p>
           </div>
         </div>
 
@@ -196,8 +196,8 @@
             <i class="fa-brands fa-whatsapp"></i>
           </div>
           <div>
-            <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem;">Integrasi WhatsApp Gateway</h3>
-            <p style="font-size: 0.88rem; color: var(--text-secondary);">Kirim nota transaksi digital, laporan setoran kasir, hingga reminder tanggal kadaluarsa atau jatuh tempo servis langsung ke WhatsApp.</p>
+            <h3 data-site-copy="advantage3Title" style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem;">Integrasi WhatsApp Gateway</h3>
+            <p data-site-copy="advantage3Description" style="font-size: 0.88rem; color: var(--text-secondary);">Kirim nota transaksi digital, laporan setoran kasir, hingga reminder tanggal kadaluarsa atau jatuh tempo servis langsung ke WhatsApp.</p>
           </div>
         </div>
 
@@ -206,8 +206,8 @@
             <i class="fa-solid fa-headset"></i>
           </div>
           <div>
-            <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem;">Dukungan Teknis Remote Gratis</h3>
-            <p style="font-size: 0.88rem; color: var(--text-secondary);">Tim kami siap membantu instalasi awal, konfigurasi printer kasir & scanner barcode via kendali jarak jauh (AnyDesk/TeamViewer).</p>
+            <h3 data-site-copy="advantage4Title" style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem;">Dukungan Teknis Remote Gratis</h3>
+            <p data-site-copy="advantage4Description" style="font-size: 0.88rem; color: var(--text-secondary);">Tim kami siap membantu instalasi awal, konfigurasi printer kasir & scanner barcode via kendali jarak jauh (AnyDesk/TeamViewer).</p>
           </div>
         </div>
       </div>
@@ -216,9 +216,9 @@
     <!-- Testimonials Section -->
     <section id="testimoni" class="info-section">
       <div class="section-header">
-        <span class="section-tag">Ulasan Klien</span>
-        <h2 class="section-title">Apa Kata Pemilik Bisnis?</h2>
-        <p class="section-subtitle">Ribuan toko retail, restoran, dan bengkel telah memercayakan sistem operasional mereka pada software kami.</p>
+        <span class="section-tag" data-site-copy="testimonialTag">Ulasan Klien</span>
+        <h2 class="section-title" data-site-copy="testimonialTitle">Apa Kata Pemilik Bisnis?</h2>
+        <p class="section-subtitle" data-site-copy="testimonialDescription">Ribuan toko retail, restoran, dan bengkel telah memercayakan sistem operasional mereka pada software kami.</p>
       </div>
 
       <div id="testimonialsGrid" class="testimonials-grid">
@@ -263,8 +263,8 @@
     <!-- FAQ Section -->
     <section id="faq" class="info-section">
       <div class="section-header">
-        <span class="section-tag">Pertanyaan Umum</span>
-        <h2 class="section-title">FAQ Software & Pembelian</h2>
+        <span class="section-tag" data-site-copy="faqTag">Pertanyaan Umum</span>
+        <h2 class="section-title" data-site-copy="faqTitle">FAQ Software & Pembelian</h2>
       </div>
 
       <div id="faqWrapper" class="faq-wrapper">
@@ -316,47 +316,47 @@
         <div class="footer-brand">
           <a href="#" class="brand-logo">
             <div class="brand-icon"><i class="fa-solid fa-code"></i></div>
-            <div class="brand-text">Software<span>Katalog</span></div>
+            <div class="brand-text site-store-name">SoftwareKatalog.id</div>
           </a>
-          <p>Penyedia solusi aplikasi software kasir, ERP inventaris, apotek, dan restoran terpercaya di Indonesia dengan lisensi resmi sekali bayar.</p>
+          <p data-site-copy="footerDescription">Penyedia solusi aplikasi software kasir, ERP inventaris, apotek, dan restoran terpercaya di Indonesia dengan lisensi resmi sekali bayar.</p>
         </div>
 
         <div>
-          <h4 class="footer-heading">Produk Software</h4>
+          <h4 class="footer-heading" data-site-copy="footerProductsTitle">Produk Software</h4>
           <ul class="footer-links">
-            <li><a href="#katalog">POS Pro Suite</a></li>
-            <li><a href="#katalog">Resto & Cafe Master</a></li>
-            <li><a href="#katalog">Inventory ERP</a></li>
-            <li><a href="#katalog">Apotek & Klinik</a></li>
-            <li><a href="#katalog">Laundry Pro</a></li>
+            <li><a href="#katalog" data-site-copy="footerProductPos">POS Pro Suite</a></li>
+            <li><a href="#katalog" data-site-copy="footerProductResto">Resto & Cafe Master</a></li>
+            <li><a href="#katalog" data-site-copy="footerProductInventory">Inventory ERP</a></li>
+            <li><a href="#katalog" data-site-copy="footerProductHealth">Apotek & Klinik</a></li>
+            <li><a href="#katalog" data-site-copy="footerProductService">Laundry Pro</a></li>
           </ul>
         </div>
 
         <div>
-          <h4 class="footer-heading">Navigasi Utama</h4>
+          <h4 class="footer-heading" data-site-copy="footerNavTitle">Navigasi Utama</h4>
           <ul class="footer-links">
-            <li><a href="#hero">Beranda</a></li>
-            <li><a href="#katalog">Katalog Software</a></li>
-            <li><a href="#keunggulan">Keunggulan Sistem</a></li>
-            <li><a href="#testimoni">Testimoni Klien</a></li>
-            <li><a href="#faq">Pertanyaan FAQ</a></li>
+            <li><a href="#hero" data-site-copy="footerNavHome">Beranda</a></li>
+            <li><a href="#katalog" data-site-copy="footerNavCatalog">Katalog Software</a></li>
+            <li><a href="#keunggulan" data-site-copy="footerNavWhy">Keunggulan Sistem</a></li>
+            <li><a href="#testimoni" data-site-copy="footerNavTestimonials">Testimoni Klien</a></li>
+            <li><a href="#faq" data-site-copy="footerNavFaq">Pertanyaan FAQ</a></li>
           </ul>
         </div>
 
         <div id="alamat">
-          <h4 class="footer-heading"><i class="fa-solid fa-location-dot" style="color: var(--accent-rose);"></i> Alamat & Kontak</h4>
+          <h4 class="footer-heading"><i class="fa-solid fa-location-dot" style="color: var(--accent-rose);"></i> <span data-site-copy="footerAddressTitle">Alamat & Kontak</span></h4>
           <ul class="footer-links">
-            <li><span style="font-size: 0.85rem; color: var(--text-secondary);"><i class="fa-solid fa-building"></i> Indonesia (Jakarta & Surabaya)</span></li>
-            <li><a href="https://wa.me/6285165655759" target="_blank" class="site-wa-link"><i class="fa-brands fa-whatsapp"></i> WhatsApp Support CS</a></li>
-            <li><a href="mailto:sales@softwarekatalog.id"><i class="fa-solid fa-envelope"></i> sales@softwarekatalog.id</a></li>
-            <li><span style="font-size: 0.85rem; color: var(--text-muted);"><i class="fa-solid fa-clock"></i> Senin - Sabtu: 08:00 - 21:00 WIB</span></li>
+            <li><span style="font-size: 0.85rem; color: var(--text-secondary);"><i class="fa-solid fa-building"></i> <span data-site-copy="footerLocation">Indonesia (Jakarta & Surabaya)</span></span></li>
+            <li><a href="https://wa.me/6285165655759" target="_blank" class="site-wa-link"><i class="fa-brands fa-whatsapp"></i> <span data-site-copy="footerWhatsappLabel">WhatsApp Support CS</span></a></li>
+            <li><a id="siteEmailLink" href="mailto:sales@softwarekatalog.id"><i class="fa-solid fa-envelope"></i> <span data-site-config="supportEmail">sales@softwarekatalog.id</span></a></li>
+            <li><span style="font-size: 0.85rem; color: var(--text-muted);"><i class="fa-solid fa-clock"></i> <span data-site-config="workingHours">Senin - Sabtu: 08:00 - 21:00 WIB</span></span></li>
           </ul>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2026 SoftwareKatalog.id. Hak Cipta Dilindungi Undang-Undang.</div>
-        <div>Desain UI/UX Modern & Elegant</div>
+        <div>&copy; 2026 <span class="site-store-name">SoftwareKatalog.id</span>. <span data-site-copy="footerCopyright">Hak Cipta Dilindungi Undang-Undang.</span></div>
+        <div data-site-copy="footerCredit">Desain UI/UX Modern & Elegant</div>
       </div>
     </footer>
 
@@ -383,13 +383,13 @@
       <!-- Modal Tabs -->
       <div class="modal-tabs">
         <button class="tab-btn active" data-tab="tabFeatures">
-          <i class="fa-solid fa-list-check"></i> Fitur Utama
+          <i class="fa-solid fa-list-check"></i> <span data-site-copy="modalFeaturesTab">Fitur Utama</span>
         </button>
         <button class="tab-btn" data-tab="tabSpecs">
-          <i class="fa-solid fa-microchip"></i> Spesifikasi Sistem
+          <i class="fa-solid fa-microchip"></i> <span data-site-copy="modalSpecsTab">Spesifikasi Sistem</span>
         </button>
         <button class="tab-btn" data-tab="tabPricing">
-          <i class="fa-solid fa-tags"></i> Pilihan Harga & Lisensi
+          <i class="fa-solid fa-tags"></i> <span data-site-copy="modalPricingTab">Pilihan Harga & Lisensi</span>
         </button>
       </div>
 
@@ -422,12 +422,12 @@
       <!-- Modal Footer Actions -->
       <div class="modal-footer">
         <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.85rem;">
-          <i class="fa-solid fa-shield-halved" style="color: var(--accent-emerald);"></i> Support Remote & Garansi Maintenance
+          <i class="fa-solid fa-shield-halved" style="color: var(--accent-emerald);"></i> <span data-site-copy="modalSupportNote">Support Remote & Garansi Maintenance</span>
         </div>
         <div style="display: flex; gap: 1rem;">
-          <button onclick="document.getElementById('productModal').click()" class="btn-secondary">Tutup</button>
+          <button onclick="document.getElementById('productModal').click()" class="btn-secondary"><span data-site-copy="modalClose">Tutup</span></button>
           <button id="modalWaBtn" class="btn-primary btn-whatsapp">
-            <i class="fa-brands fa-whatsapp"></i> Beli via WhatsApp
+            <i class="fa-brands fa-whatsapp"></i> <span data-site-copy="modalBuyWhatsapp">Beli via WhatsApp</span>
           </button>
         </div>
       </div>
@@ -442,9 +442,10 @@
 
   <!-- JavaScript Modules -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabaseClient.js?v=1.0"></script>
-  <script src="js/softwareData.js?v=4.0"></script>
-  <script src="js/app.js?v=4.0"></script>
+  <script src="js/runtimeConfig.js"></script>
+  <script src="js/supabaseClient.js?v=4.0"></script>
+  <script src="js/softwareData.js?v=5.0"></script>
+  <script src="js/app.js?v=5.0"></script>
 
   <!-- Vercel Analytics -->
   <script>

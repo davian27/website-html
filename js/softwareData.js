@@ -33,6 +33,40 @@ const defaultSiteConfig = {
   ]
 };
 
+// Text that is outside the product/catalog records but still belongs to the public pages.
+const defaultPageCopy = {
+  navHome: "Beranda", navProducts: "Produk", navBlog: "Blog", navAddress: "Alamat", navFaq: "FAQ",
+  heroCtaCatalog: "Jelajahi Katalog Software", heroCtaAbout: "Tentang Kami",
+  btnViewDetails: "Lihat Fitur", btnChoosePackage: "Pilih Paket", modalFeaturesTab: "Fitur Utama", modalSpecsTab: "Spesifikasi Sistem", modalPricingTab: "Pilihan Harga & Lisensi", modalBuyWhatsapp: "Beli via WhatsApp", modalClose: "Tutup", modalSupportNote: "Support Remote & Garansi Maintenance",
+  filterAll: "Semua Software", filterPos: "Kasir & POS", filterResto: "Resto & Cafe", filterInventory: "Inventaris & ERP", filterHealth: "Apotek & Klinik", filterService: "Jasa & Service",
+  catalogTag: "Katalog Pilihan", catalogTitle: "Software Siap Pakai",
+  catalogDescription: "Pilih aplikasi software yang sesuai dengan bidang usaha Anda. Dilengkapi fitur lengkap, mudah digunakan, dan dapat disesuaikan.",
+  catalogSearchPlaceholder: "Cari nama software atau fitur (contoh: Kasir, Resep, WhatsApp, Barcode)...",
+  whyTag: "Mengapa Memilih Kami", whyTitle: "Keunggulan SoftwareKatalog.id",
+  whyDescription: "Dibuat khusus menggunakan arsitektur modern yang cepat, aman, dan tanpa ketergantungan koneksi internet (Offline-First).",
+  advantage1Title: "Lisensi Sekali Bayar (Lifetime)", advantage1Description: "Tidak ada biaya langganan tahunan/bulanan. Hemat hingga jutaan rupiah setiap tahunnya untuk operasional bisnis Anda.",
+  advantage2Title: "Offline First & Cloud Backup", advantage2Description: "Software dapat beroperasi 100% tanpa internet sehingga toko tetap melayani kasir saat jaringan terputus. Data tersimpan aman di PC Anda.",
+  advantage3Title: "Integrasi WhatsApp Gateway", advantage3Description: "Kirim nota transaksi digital, laporan setoran kasir, hingga reminder tanggal kadaluarsa atau jatuh tempo servis langsung ke WhatsApp.",
+  advantage4Title: "Dukungan Teknis Remote Gratis", advantage4Description: "Tim kami siap membantu instalasi awal, konfigurasi printer kasir & scanner barcode via kendali jarak jauh (AnyDesk/TeamViewer).",
+  testimonialTag: "Ulasan Klien", testimonialTitle: "Apa Kata Pemilik Bisnis?",
+  testimonialDescription: "Ribuan toko retail, restoran, dan bengkel telah memercayakan sistem operasional mereka pada software kami.",
+  faqTag: "Pertanyaan Umum", faqTitle: "FAQ Software & Pembelian",
+  articleTag: "Blog & Edukasi Bisnis", articleTitle: "Artikel, Tips & Panduan Software",
+  articleDescription: "Wawasan terbaru seputar efisiensi operasional toko, tips memilih software kasir, dan strategi optimasi stok gudang.",
+  articleSearchPlaceholder: "Cari judul artikel atau topik (misal: Kasir, FEFO, Stok)...",
+  articleFilterAll: "Semua Artikel", articleFilterTips: "Tips & Trik", articleFilterInventory: "Manajemen Stok", articleFilterBusiness: "Panduan Bisnis", articleReadButton: "Baca", articleEmptyTitle: "Tidak Ada Artikel Ditemukan", articleEmptyDescription: "Coba sesuaikan kata kunci pencarian atau buat artikel baru!",
+  footerDescription: "Penyedia solusi aplikasi software kasir, ERP inventaris, apotek, dan restoran terpercaya di Indonesia dengan lisensi resmi sekali bayar.",
+  footerProductsTitle: "Produk Software", footerNavTitle: "Navigasi Utama", footerAddressTitle: "Alamat & Kontak",
+  footerProductPos: "POS Pro Suite", footerProductResto: "Resto & Cafe Master", footerProductInventory: "Inventory ERP", footerProductHealth: "Apotek & Klinik", footerProductService: "Laundry Pro",
+  footerNavHome: "Beranda", footerNavCatalog: "Katalog Software", footerNavWhy: "Keunggulan Sistem", footerNavTestimonials: "Testimoni Klien", footerNavFaq: "Pertanyaan FAQ",
+  footerLocation: "Indonesia (Jakarta & Surabaya)", footerWhatsappLabel: "WhatsApp Support CS",
+  footerCopyright: "Hak Cipta Dilindungi Undang-Undang.", footerCredit: "Desain UI/UX Modern & Elegant"
+};
+
+const defaultVisualTheme = {
+  accentBlue: "#3b82f6", accentEmerald: "#10b981", accentAmber: "#f59e0b", accentRose: "#f43f5e"
+};
+
 const defaultSoftwareCatalog = [
   {
     id: "pos-pro",
@@ -407,11 +441,74 @@ function saveDynamicFaqs(faqArray) {
   localStorage.setItem("sk_faq_list", JSON.stringify(faqArray));
 }
 
+function getDynamicPageCopy() {
+  try { return { ...defaultPageCopy, ...JSON.parse(localStorage.getItem("sk_page_copy") || "{}") }; }
+  catch (e) { return { ...defaultPageCopy }; }
+}
+
+function saveDynamicPageCopy(copy) {
+  localStorage.setItem("sk_page_copy", JSON.stringify(copy));
+}
+
+function getDynamicVisualTheme() {
+  try { return { ...defaultVisualTheme, ...JSON.parse(localStorage.getItem("sk_visual_theme") || "{}") }; }
+  catch (e) { return { ...defaultVisualTheme }; }
+}
+
+function saveDynamicVisualTheme(theme) {
+  localStorage.setItem("sk_visual_theme", JSON.stringify(theme));
+}
+
+const SITE_CONTENT_LOCAL_KEYS = [
+  "sk_site_config", "sk_software_catalog", "sk_testimonials_list", "sk_faq_list",
+  "sk_hero_slides", "sk_custom_articles", "sk_page_copy", "sk_visual_theme"
+];
+
+function createSiteContentSnapshot() {
+  const content = { version: 1, updatedAt: new Date().toISOString(), data: {} };
+  SITE_CONTENT_LOCAL_KEYS.forEach(key => {
+    const value = localStorage.getItem(key);
+    if (value !== null) content.data[key] = value;
+  });
+  return content;
+}
+
+function applySiteContentSnapshot(snapshot) {
+  if (!snapshot || !snapshot.data || typeof snapshot.data !== "object") return false;
+  SITE_CONTENT_LOCAL_KEYS.forEach(key => {
+    localStorage.removeItem(key);
+    if (typeof snapshot.data[key] === "string") localStorage.setItem(key, snapshot.data[key]);
+  });
+  return true;
+}
+
+async function loadSiteContentFromCloud() {
+  if (!window.skSupabase || !window.skSupabase.getSiteContent) return false;
+  try {
+    const snapshot = await window.skSupabase.getSiteContent();
+    return snapshot ? applySiteContentSnapshot(snapshot) : false;
+  } catch (error) {
+    console.warn("Gagal memuat konten cloud; memakai salinan lokal/default:", error);
+    return false;
+  }
+}
+
+async function saveSiteContentToCloud() {
+  if (!window.skSupabase || !window.skSupabase.saveSiteContent) {
+    throw new Error("Supabase belum tersedia. Periksa koneksi dan konfigurasi Supabase.");
+  }
+  return window.skSupabase.saveSiteContent(createSiteContentSnapshot());
+}
+
 function resetAllDataToDefault() {
   localStorage.removeItem("sk_site_config");
   localStorage.removeItem("sk_software_catalog");
   localStorage.removeItem("sk_testimonials_list");
   localStorage.removeItem("sk_faq_list");
+  localStorage.removeItem("sk_hero_slides");
+  localStorage.removeItem("sk_custom_articles");
+  localStorage.removeItem("sk_page_copy");
+  localStorage.removeItem("sk_visual_theme");
 }
 
 // Global Aliases for Compatibility

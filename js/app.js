@@ -3,7 +3,14 @@
  * Mendukung rendering dinamis dari LocalStorage (Admin Panel)
  */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  if (typeof loadSiteContentFromCloud === "function") {
+    await Promise.race([
+      loadSiteContentFromCloud(),
+      new Promise(resolve => setTimeout(resolve, 5000))
+    ]);
+  }
+
   // Application State
   let currentCategory = "all";
   let searchQuery = "";
@@ -14,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const currentCatalog = typeof getDynamicCatalog === "function" ? getDynamicCatalog() : softwareCatalog;
   const currentTestimonials = typeof getDynamicTestimonials === "function" ? getDynamicTestimonials() : [];
   const currentFaqs = typeof getDynamicFaqs === "function" ? getDynamicFaqs() : [];
+  const currentPageCopy = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
 
   // DOM Elements
   const productsGrid = document.getElementById("productsGrid");
@@ -38,8 +46,34 @@ document.addEventListener("DOMContentLoaded", () => {
   const pricingGrid = document.getElementById("pricingGrid");
   const modalWaBtn = document.getElementById("modalWaBtn");
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+  }
+
+  function safeAccent(value, fallback = "#3b82f6") {
+    return /^#[0-9a-f]{6}$/i.test(value || "") ? value : fallback;
+  }
+
+  function safeIcon(value, fallback = "fa-check") {
+    return /^[a-z0-9-]+$/i.test(value || "") ? value : fallback;
+  }
+
+  function safeGradient(value) {
+    return /^linear-gradient\([\w#(),.%\s:-]+\)$/i.test(value || "") && !/url\s*\(/i.test(value)
+      ? value
+      : "linear-gradient(135deg, rgba(59,130,246,0.2), rgba(147,51,234,0.1))";
+  }
+
+  function safeImageUrl(value) {
+    const url = String(value || "assets/hero.png");
+    if (/^(https?:\/\/|\/|assets\/)[^<>"']+$/i.test(url)) return escapeHtml(url);
+    return "assets/hero.png";
+  }
+
   // Initialize App
   initTheme();
+  applyManagedPageCopy();
+  applyManagedVisualTheme();
   renderDynamicHeroAndSiteConfig();
   renderGuarantees();
   renderProducts();
@@ -66,6 +100,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function applyManagedPageCopy() {
+    if (typeof getDynamicPageCopy !== "function") return;
+    const copy = getDynamicPageCopy();
+    document.querySelectorAll("[data-site-copy]").forEach(el => {
+      const value = copy[el.dataset.siteCopy];
+      if (typeof value === "string") el.textContent = value;
+    });
+    document.querySelectorAll("[data-site-placeholder]").forEach(el => {
+      const value = copy[el.dataset.sitePlaceholder];
+      if (typeof value === "string") el.placeholder = value;
+    });
+  }
+
+  function applyManagedVisualTheme() {
+    if (typeof getDynamicVisualTheme !== "function") return;
+    const theme = getDynamicVisualTheme();
+    const root = document.documentElement;
+    root.style.setProperty("--accent-blue", safeAccent(theme.accentBlue));
+    root.style.setProperty("--accent-emerald", safeAccent(theme.accentEmerald, "#10b981"));
+    root.style.setProperty("--accent-amber", safeAccent(theme.accentAmber, "#f59e0b"));
+    root.style.setProperty("--accent-rose", safeAccent(theme.accentRose, "#f43f5e"));
+  }
+
   if (themeToggleBtn) {
     themeToggleBtn.addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
@@ -87,6 +144,14 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".site-wa-link").forEach(el => {
       el.href = `https://wa.me/${cfg.whatsappNumber}?text=Halo%20Admin%20${encodeURIComponent(cfg.storeName)},%20saya%20tertarik%20dengan%20software%20katalog%20Anda`;
     });
+    const displayPhone = (cfg.whatsappNumber || "").replace(/^62/, "0");
+    document.querySelectorAll(".site-whatsapp-display").forEach(el => el.textContent = displayPhone);
+    document.querySelectorAll("[data-site-config]").forEach(el => {
+      const value = cfg[el.dataset.siteConfig];
+      if (typeof value === "string") el.textContent = value;
+    });
+    const emailLink = document.getElementById("siteEmailLink");
+    if (emailLink && cfg.supportEmail) emailLink.href = `mailto:${cfg.supportEmail}`;
 
     // Update Hero elements if present
     const heroBadge = document.getElementById("heroBadgeText");
@@ -96,9 +161,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const statLicense = document.getElementById("statLicense");
     const statRating = document.getElementById("statRating");
 
-    if (heroBadge) heroBadge.innerHTML = `<i class="fa-solid fa-sparkles"></i> ${cfg.heroBadge}`;
-    if (heroTitle) heroTitle.innerHTML = `${cfg.heroTitlePrefix}<span>${cfg.heroTitleHighlight}</span>${cfg.heroTitleSuffix}`;
-    if (heroDesc) heroDesc.textContent = cfg.heroDesc;
+    const heroBadgeLabel = document.getElementById("heroBadgeLabel");
+    const heroTitlePrefix = document.getElementById("heroTitlePrefix");
+    const heroTitleHighlight = document.getElementById("heroTitleHighlight");
+    const heroTitleSuffix = document.getElementById("heroTitleSuffix");
+    const heroDescLabel = document.getElementById("heroDescLabel");
+    if (heroBadgeLabel) heroBadgeLabel.textContent = cfg.heroBadge || "";
+    if (heroTitlePrefix) heroTitlePrefix.textContent = cfg.heroTitlePrefix || "";
+    if (heroTitleHighlight) heroTitleHighlight.textContent = cfg.heroTitleHighlight || "";
+    if (heroTitleSuffix) heroTitleSuffix.textContent = cfg.heroTitleSuffix || "";
+    if (heroDescLabel) heroDescLabel.textContent = cfg.heroDesc || "";
     if (statUsers) statUsers.textContent = cfg.statUsers;
     if (statLicense) statLicense.textContent = cfg.statLicense;
     if (statRating) statRating.textContent = cfg.statRating;
@@ -189,10 +261,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!guaranteeGrid || !currentSiteConfig.guarantees) return;
     guaranteeGrid.innerHTML = currentSiteConfig.guarantees.map(g => `
       <div class="guarantee-item">
-        <div class="guarantee-icon"><i class="fa-solid ${g.icon}"></i></div>
+        <div class="guarantee-icon"><i class="fa-solid ${safeIcon(g.icon)}"></i></div>
         <div>
-          <div class="guarantee-title">${g.title}</div>
-          <div class="guarantee-desc">${g.desc}</div>
+          <div class="guarantee-title">${escapeHtml(g.title)}</div>
+          <div class="guarantee-desc">${escapeHtml(g.desc)}</div>
         </div>
       </div>
     `).join("");
@@ -228,16 +300,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     productsGrid.innerHTML = filtered.map(item => `
-      <div class="product-card" data-id="${item.id}">
-        <div class="card-header-banner" style="background-image: url('${item.image || 'assets/hero.png'}'); background-blend-mode: overlay; background-color: rgba(11,15,25,0.7);">
+      <div class="product-card" data-id="${escapeHtml(item.id)}">
+        <div class="card-header-banner" style="background-image: url('${safeImageUrl(item.image)}'); background-blend-mode: overlay; background-color: rgba(11,15,25,0.7);">
           <div class="card-overlay"></div>
           <div class="card-header-content">
-            <span class="badge-tag">${item.badge || 'Unggulan'}</span>
-            <span class="rating-tag"><i class="fa-solid fa-star"></i> ${item.rating || 5.0} (${item.reviewsCount || 50})</span>
+            <span class="badge-tag">${escapeHtml(item.badge || 'Unggulan')}</span>
+            <span class="rating-tag"><i class="fa-solid fa-star"></i> ${escapeHtml(item.rating || 5.0)} (${escapeHtml(item.reviewsCount || 50)})</span>
           </div>
           <div style="position: relative; z-index: 2; display: flex; align-items: center; gap: 0.75rem;">
-            <div style="width: 44px; height: 44px; border-radius: 12px; background: ${item.themeGradient || 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(147,51,234,0.1))'}; border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: ${item.accentColor || '#3b82f6'}; font-size: 1.25rem;">
-              <i class="fa-solid ${item.icon || 'fa-calculator'}"></i>
+            <div style="width: 44px; height: 44px; border-radius: 12px; background: ${safeGradient(item.themeGradient)}; border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: ${safeAccent(item.accentColor)}; font-size: 1.25rem;">
+              <i class="fa-solid ${safeIcon(item.icon, 'fa-calculator')}"></i>
             </div>
             <div>
               <span style="font-size: 0.75rem; color: rgba(255,255,255,0.7); font-weight: 600; text-transform: uppercase;">LISENSI SEKALIBAYAR</span>
@@ -247,23 +319,23 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
         
         <div class="card-body">
-          <h3 class="card-title">${item.title}</h3>
-          <div class="card-tagline">${item.tagline}</div>
-          <p class="card-desc">${item.description}</p>
+          <h3 class="card-title">${escapeHtml(item.title)}</h3>
+          <div class="card-tagline">${escapeHtml(item.tagline)}</div>
+          <p class="card-desc">${escapeHtml(item.description)}</p>
           
           <div class="card-features-mini">
             ${item.features ? item.features.slice(0, 3).map(f => `
-              <span class="feature-mini-pill"><i class="fa-solid ${f.icon || 'fa-check'}" style="color: ${item.accentColor || '#3b82f6'};"></i> ${f.title}</span>
+              <span class="feature-mini-pill"><i class="fa-solid ${safeIcon(f.icon)}" style="color: ${safeAccent(item.accentColor)};"></i> ${escapeHtml(f.title)}</span>
             `).join("") : ""}
           </div>
 
           <div class="card-footer">
             <div class="price-box">
               <span class="price-label">Harga Mulai</span>
-              <div class="price-val">Rp ${item.prices && item.prices.standard ? item.prices.standard.price : '750.000'} <span>/ Sekali</span></div>
+               <div class="price-val">Rp ${escapeHtml(item.prices && item.prices.standard ? item.prices.standard.price : '750.000')} <span>/ Sekali</span></div>
             </div>
             <button class="btn-primary view-details-btn" data-id="${item.id}" style="padding: 0.5rem 1.1rem; font-size: 0.85rem;">
-              Lihat Fitur <i class="fa-solid fa-arrow-right"></i>
+              ${escapeHtml(currentPageCopy.btnViewDetails || "Lihat Fitur")} <i class="fa-solid fa-arrow-right"></i>
             </button>
           </div>
         </div>
@@ -295,12 +367,12 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="testimonial-stars">
           ${Array(t.rating || 5).fill('<i class="fa-solid fa-star"></i>').join("")}
         </div>
-        <p class="testimonial-quote">"${t.quote}"</p>
+        <p class="testimonial-quote">"${escapeHtml(t.quote)}"</p>
         <div class="testimonial-author">
-          <div class="author-avatar">${t.author.charAt(0)}</div>
+          <div class="author-avatar">${escapeHtml(t.author.charAt(0))}</div>
           <div>
-            <div class="author-name">${t.author}</div>
-            <div class="author-role">${t.role}</div>
+            <div class="author-name">${escapeHtml(t.author)}</div>
+            <div class="author-role">${escapeHtml(t.role)}</div>
           </div>
         </div>
       </div>
@@ -315,11 +387,11 @@ document.addEventListener("DOMContentLoaded", () => {
     faqWrapper.innerHTML = currentFaqs.map((f, idx) => `
       <div class="faq-item ${idx === 0 ? 'active' : ''}">
         <div class="faq-question">
-          ${f.question}
+          ${escapeHtml(f.question)}
           <i class="fa-solid fa-chevron-down"></i>
         </div>
         <div class="faq-answer">
-          ${f.answer}
+          ${escapeHtml(f.answer)}
         </div>
       </div>
     `).join("");
@@ -347,19 +419,19 @@ document.addEventListener("DOMContentLoaded", () => {
     // Set Header
     modalTitle.textContent = item.title;
     modalCategoryBadge.textContent = item.badge || "Best Seller";
-    modalIcon.className = `fa-solid ${item.icon || 'fa-calculator'}`;
-    modalIcon.parentElement.style.background = item.themeGradient || "linear-gradient(135deg, rgba(59,130,246,0.2), rgba(147,51,234,0.1))";
-    modalIcon.parentElement.style.color = item.accentColor || "#3b82f6";
+    modalIcon.className = `fa-solid ${safeIcon(item.icon, 'fa-calculator')}`;
+    modalIcon.parentElement.style.background = safeGradient(item.themeGradient);
+    modalIcon.parentElement.style.color = safeAccent(item.accentColor);
 
     // Render Tab 1: Fitur Utama
     featuresDetailGrid.innerHTML = (item.features || []).map(f => `
       <div class="feature-detail-card">
-        <div class="feature-detail-icon" style="color: ${item.accentColor || '#3b82f6'}; background: ${item.accentColor || '#3b82f6'}18;">
-          <i class="fa-solid ${f.icon || 'fa-check'}"></i>
+        <div class="feature-detail-icon" style="color: ${safeAccent(item.accentColor)}; background: ${safeAccent(item.accentColor)}18;">
+           <i class="fa-solid ${safeIcon(f.icon)}"></i>
         </div>
         <div>
-          <div class="feature-detail-title">${f.title}</div>
-          <div class="feature-detail-desc">${f.desc}</div>
+          <div class="feature-detail-title">${escapeHtml(f.title)}</div>
+          <div class="feature-detail-desc">${escapeHtml(f.desc)}</div>
         </div>
       </div>
     `).join("");
@@ -367,8 +439,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // Render Tab 2: Spesifikasi Sistem
     specsTableBody.innerHTML = (item.specs || []).map(s => `
       <tr>
-        <td class="specs-label">${s.label}</td>
-        <td class="specs-val">${s.val}</td>
+        <td class="specs-label">${escapeHtml(s.label)}</td>
+        <td class="specs-val">${escapeHtml(s.val)}</td>
       </tr>
     `).join("");
 
@@ -381,28 +453,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
     pricingGrid.innerHTML = `
       <div class="price-card">
-        <div class="price-card-tier">${p.standard.label}</div>
-        <div class="price-card-amount">Rp ${p.standard.price}</div>
-        <div class="price-card-period">${p.standard.period}</div>
-        <div class="price-card-note">${p.standard.note}</div>
-        <button class="btn-secondary select-tier-btn" data-tier="${p.standard.label}" style="width: 100%;">Pilih Paket</button>
+        <div class="price-card-tier">${escapeHtml(p.standard.label)}</div>
+        <div class="price-card-amount">Rp ${escapeHtml(p.standard.price)}</div>
+        <div class="price-card-period">${escapeHtml(p.standard.period)}</div>
+        <div class="price-card-note">${escapeHtml(p.standard.note)}</div>
+        <button class="btn-secondary select-tier-btn" data-tier="${escapeHtml(p.standard.label)}" style="width: 100%;">${escapeHtml(currentPageCopy.btnChoosePackage || "Pilih Paket")}</button>
       </div>
 
       <div class="price-card featured">
         <span style="position: absolute; top: -12px; background: var(--gradient-brand); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.75rem; border-radius: 99px;">PALING LARIS</span>
-        <div class="price-card-tier">${p.pro.label}</div>
-        <div class="price-card-amount">Rp ${p.pro.price}</div>
-        <div class="price-card-period">${p.pro.period}</div>
-        <div class="price-card-note">${p.pro.note}</div>
-        <button class="btn-primary select-tier-btn" data-tier="${p.pro.label}" style="width: 100%;">Pilih Paket</button>
+        <div class="price-card-tier">${escapeHtml(p.pro.label)}</div>
+        <div class="price-card-amount">Rp ${escapeHtml(p.pro.price)}</div>
+        <div class="price-card-period">${escapeHtml(p.pro.period)}</div>
+        <div class="price-card-note">${escapeHtml(p.pro.note)}</div>
+        <button class="btn-primary select-tier-btn" data-tier="${escapeHtml(p.pro.label)}" style="width: 100%;">${escapeHtml(currentPageCopy.btnChoosePackage || "Pilih Paket")}</button>
       </div>
 
       <div class="price-card">
-        <div class="price-card-tier">${p.enterprise.label}</div>
-        <div class="price-card-amount">Rp ${p.enterprise.price}</div>
-        <div class="price-card-period">${p.enterprise.period}</div>
-        <div class="price-card-note">${p.enterprise.note}</div>
-        <button class="btn-secondary select-tier-btn" data-tier="${p.enterprise.label}" style="width: 100%;">Pilih Paket</button>
+        <div class="price-card-tier">${escapeHtml(p.enterprise.label)}</div>
+        <div class="price-card-amount">Rp ${escapeHtml(p.enterprise.price)}</div>
+        <div class="price-card-period">${escapeHtml(p.enterprise.period)}</div>
+        <div class="price-card-note">${escapeHtml(p.enterprise.note)}</div>
+        <button class="btn-secondary select-tier-btn" data-tier="${escapeHtml(p.enterprise.label)}" style="width: 100%;">${escapeHtml(currentPageCopy.btnChoosePackage || "Pilih Paket")}</button>
       </div>
     `;
 

@@ -3,17 +3,39 @@
  * Mengelola Autentikasi Login, Pengubahan Username & Password Admin, Content Management System (Hero, Slideshow, Katalog, FAQ, Testimoni).
  */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  let passwordRecoveryMode = new URLSearchParams(window.location.search).get("passwordRecovery") === "true";
+  const supabaseAuthClient = window.skSupabase?.getClient();
+  if (supabaseAuthClient) {
+    supabaseAuthClient.auth.onAuthStateChange(event => {
+      if (event === "PASSWORD_RECOVERY") {
+        passwordRecoveryMode = true;
+        const currentPasswordGroup = document.getElementById("currentPasswordGroup");
+        if (currentPasswordGroup) currentPasswordGroup.hidden = true;
+        const currentPasswordField = document.getElementById("changeCurrentPassword");
+        if (currentPasswordField) currentPasswordField.required = false;
+      }
+    });
+  }
+  const syncStatus = document.getElementById("contentSyncStatus");
+  let loadedCloudContent = false;
+  if (typeof loadSiteContentFromCloud === "function") {
+    loadedCloudContent = await Promise.race([
+      loadSiteContentFromCloud(),
+      new Promise(resolve => setTimeout(() => resolve(false), 5000))
+    ]);
+  }
+  if (syncStatus) syncStatus.textContent = loadedCloudContent ? "Konten cloud dimuat" : "Menggunakan konten lokal/default";
+
   // State Data & Credentials
   let siteConfigData = typeof getDynamicSiteConfig === "function" ? getDynamicSiteConfig() : {};
   let catalogData = typeof getDynamicCatalog === "function" ? getDynamicCatalog() : [];
   let testimonialsData = typeof getDynamicTestimonials === "function" ? getDynamicTestimonials() : [];
   let faqsData = typeof getDynamicFaqs === "function" ? getDynamicFaqs() : [];
   let heroSlidesData = typeof getDynamicHeroSlides === "function" ? getDynamicHeroSlides() : [];
-
-  // Default Admin Credentials (dapat Diubah Dinamis)
-  const defaultCreds = { username: "admin", password: "admin123" };
-  let adminCreds = JSON.parse(localStorage.getItem("sk_admin_creds") || JSON.stringify(defaultCreds));
+  let pageCopyData = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
+  let visualThemeData = typeof getDynamicVisualTheme === "function" ? getDynamicVisualTheme() : {};
+  let articlesData = typeof getStoredArticles === "function" ? getStoredArticles() : [];
 
   // DOM Elements - Login & Auth
   const adminLoginModal = document.getElementById("adminLoginModal");
@@ -37,6 +59,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const adminTabContents = document.querySelectorAll(".admin-tab-content");
   const toastNotification = document.getElementById("toastNotification");
   const resetDefaultsBtn = document.getElementById("resetDefaultsBtn");
+  if (passwordRecoveryMode) {
+    const currentPasswordGroup = document.getElementById("currentPasswordGroup");
+    if (currentPasswordGroup) currentPasswordGroup.hidden = true;
+    if (changeCurrentPassword) changeCurrentPassword.required = false;
+  }
 
   // Forms
   const siteSettingsForm = document.getElementById("siteSettingsForm");
@@ -53,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const faqAdminList = document.getElementById("faqAdminList");
 
   // Initialize
-  checkAuthSession();
+  await checkAuthSession();
   initTheme();
   populateSiteSettingsForm();
   renderAdminHeroSlides();
@@ -62,20 +89,30 @@ document.addEventListener("DOMContentLoaded", () => {
   renderFaqsAdmin();
   setupEventListeners();
   initSupabaseAdminUI();
+  initPageContentEditor();
+  initArticleAdmin();
 
   /* ==========================================
      Authentication System
      ========================================== */
-  function checkAuthSession() {
-    const isAuthSession = sessionStorage.getItem("sk_admin_authenticated");
-    const isAuthLocal = localStorage.getItem("sk_admin_authenticated");
-    
-    if (isAuthSession === "true" || isAuthLocal === "true") {
+  async function checkAuthSession() {
+    localStorage.removeItem("sk_admin_authenticated");
+    sessionStorage.removeItem("sk_admin_authenticated");
+    localStorage.removeItem("sk_admin_creds");
+    let adminUser = null;
+    try {
+      adminUser = window.skSupabase ? await window.skSupabase.getAdminUser() : null;
+    } catch (error) {
+      console.warn("Gagal memeriksa sesi admin Supabase:", error);
+    }
+
+    if (adminUser) {
       if (adminLoginModal) {
         adminLoginModal.classList.remove("active");
         adminLoginModal.style.setProperty("display", "none", "important");
       }
       if (adminLogoutBtn) adminLogoutBtn.style.display = "inline-flex";
+      if (changeAdminUsername) changeAdminUsername.value = adminUser.email || "";
     } else {
       if (adminLoginModal) {
         adminLoginModal.classList.add("active");
@@ -86,50 +123,51 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (adminLoginForm) {
-    adminLoginForm.addEventListener("submit", (e) => {
+    adminLoginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const userVal = loginUsernameInput.value.trim();
-      const passVal = loginPasswordInput.value.trim();
-      const rememberMe = document.getElementById("rememberMe") ? document.getElementById("rememberMe").checked : false;
-
-      // Ambil kredensial admin dari LocalStorage (dengan fallback master default admin/admin123)
-      let currentCreds = defaultCreds;
+      const email = loginUsernameInput.value.trim().toLowerCase();
+      const password = loginPasswordInput.value;
+      const submitButton = adminLoginForm.querySelector('button[type="submit"]');
+      if (submitButton) submitButton.disabled = true;
       try {
-        const stored = localStorage.getItem("sk_admin_creds");
-        if (stored) currentCreds = JSON.parse(stored);
-      } catch (err) {
-        console.warn("Invalid stored admin creds, fallback to default", err);
-      }
-
-      const isDefault = (userVal.toLowerCase() === "admin" && passVal === "admin123");
-      const isStored = (userVal === currentCreds.username && passVal === currentCreds.password);
-
-      if (isDefault || isStored) {
-        // Login Berhasil
+        await window.skSupabase.signIn(email, password);
         if (loginErrorAlert) loginErrorAlert.style.display = "none";
-        
-        if (rememberMe) {
-          localStorage.setItem("sk_admin_authenticated", "true");
-        } else {
-          sessionStorage.setItem("sk_admin_authenticated", "true");
-        }
-
         if (adminLoginModal) {
           adminLoginModal.classList.remove("active");
           adminLoginModal.style.setProperty("display", "none", "important");
         }
         if (adminLogoutBtn) adminLogoutBtn.style.display = "inline-flex";
-        showToast("🔑 Login Berhasil! Selamat Datang Admin.");
-      } else {
-        // Login Gagal
-        if (loginErrorAlert) {
-          loginErrorAlert.style.display = "block";
-          loginErrorMsg.textContent = "Username atau Password yang Anda masukkan salah!";
-        }
+        if (changeAdminUsername) changeAdminUsername.value = email;
+        showToast("Login admin berhasil.");
+      } catch (error) {
+        if (loginErrorAlert) loginErrorAlert.style.display = "block";
+        if (loginErrorMsg) loginErrorMsg.textContent = error.message || "Email atau password salah, atau akun ini tidak memiliki akses admin.";
+      } finally {
+        if (submitButton) submitButton.disabled = false;
       }
     });
   }
 
+  const resetAdminPasswordBtn = document.getElementById("resetAdminPasswordBtn");
+  if (resetAdminPasswordBtn) {
+    resetAdminPasswordBtn.addEventListener("click", async () => {
+      const email = loginUsernameInput.value.trim().toLowerCase();
+      if (!email) {
+        if (loginErrorAlert) loginErrorAlert.style.display = "block";
+        if (loginErrorMsg) loginErrorMsg.textContent = "Masukkan email admin untuk menerima tautan reset.";
+        loginUsernameInput.focus();
+        return;
+      }
+      try {
+        await window.skSupabase.resetPassword(email);
+        if (loginErrorAlert) loginErrorAlert.style.display = "block";
+        if (loginErrorMsg) loginErrorMsg.textContent = "Jika email terdaftar, tautan reset akan dikirim. Periksa email Anda.";
+      } catch (error) {
+        if (loginErrorAlert) loginErrorAlert.style.display = "block";
+        if (loginErrorMsg) loginErrorMsg.textContent = error.message || "Tautan reset password gagal dikirim.";
+      }
+    });
+  }
   // Password Visibility Toggle
   if (togglePasswordBtn && loginPasswordInput) {
     togglePasswordBtn.addEventListener("click", () => {
@@ -143,61 +181,54 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Logout Handler
   if (adminLogoutBtn) {
-    adminLogoutBtn.addEventListener("click", () => {
-      if (confirm("Apakah Anda yakin ingin keluar dari Panel Admin?")) {
-        sessionStorage.removeItem("sk_admin_authenticated");
-        localStorage.removeItem("sk_admin_authenticated");
-        if (adminLoginModal) adminLoginModal.classList.add("active");
-        adminLogoutBtn.style.display = "none";
-        showToast("Anda telah keluar dari Panel Admin.");
+    adminLogoutBtn.addEventListener("click", async () => {
+      if (!confirm("Apakah Anda yakin ingin keluar dari Panel Admin?")) return;
+      try {
+        await window.skSupabase.signOut();
+      } catch (error) {
+        console.warn("Logout Supabase gagal:", error);
       }
+      if (adminLoginModal) {
+        adminLoginModal.classList.add("active");
+        adminLoginModal.style.setProperty("display", "flex", "important");
+      }
+      adminLogoutBtn.style.display = "none";
+      showToast("Anda telah keluar dari Panel Admin.");
     });
   }
 
   /* ==========================================
-     Ubah Username & Password Admin
+     Ubah Password Admin melalui Supabase Auth
      ========================================== */
   if (changePasswordForm) {
-    if (changeAdminUsername) {
-      changeAdminUsername.value = adminCreds.username || "admin";
-    }
-
-    changePasswordForm.addEventListener("submit", (e) => {
+    changePasswordForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const newUsername = changeAdminUsername.value.trim();
-      const currentPass = changeCurrentPassword.value.trim();
-      const newPass = changeNewPassword.value.trim();
-      const confirmPass = changeConfirmPassword.value.trim();
-
-      const savedCreds = JSON.parse(localStorage.getItem("sk_admin_creds") || JSON.stringify(defaultCreds));
-
-      if (currentPass !== savedCreds.password) {
-        alert("❌ Password saat ini yang Anda masukkan salah!");
-        return;
-      }
+      const email = changeAdminUsername.value.trim().toLowerCase();
+      const currentPass = changeCurrentPassword.value;
+      const newPass = changeNewPassword.value;
+      const confirmPass = changeConfirmPassword.value;
 
       if (newPass !== confirmPass) {
-        alert("❌ Password Baru dan Konfirmasi Password tidak sama!");
+        alert("Password baru dan konfirmasi password tidak sama.");
+        return;
+      }
+      if (newPass.length < 12) {
+        alert("Password baru minimal 12 karakter.");
         return;
       }
 
-      if (newPass.length < 4) {
-        alert("❌ Password baru minimal harus 4 karakter!");
-        return;
+      try {
+        if (!passwordRecoveryMode) await window.skSupabase.signIn(email, currentPass);
+        await window.skSupabase.updatePassword(newPass);
+        changeCurrentPassword.value = "";
+        changeNewPassword.value = "";
+        changeConfirmPassword.value = "";
+        passwordRecoveryMode = false;
+        window.history.replaceState({}, document.title, window.location.pathname);
+        showToast("Password admin berhasil diperbarui.");
+      } catch (error) {
+        alert(error.message || "Password gagal diperbarui.");
       }
-
-      // Simpan kredensial baru ke LocalStorage
-      adminCreds = {
-        username: newUsername,
-        password: newPass
-      };
-      localStorage.setItem("sk_admin_creds", JSON.stringify(adminCreds));
-
-      changeCurrentPassword.value = "";
-      changeNewPassword.value = "";
-      changeConfirmPassword.value = "";
-
-      showToast("🔐 Username & Password Admin berhasil diperbarui!");
     });
   }
 
@@ -242,6 +273,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function handleImageFileUpload(file, callback) {
     if (!file) return;
+    const allowedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+    if (!allowedImageTypes.includes(file.type)) {
+      alert("File harus berupa gambar JPEG, PNG, WebP, atau AVIF.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      alert("Ukuran gambar maksimal 8 MB.");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new Image();
@@ -285,26 +325,26 @@ document.addEventListener("DOMContentLoaded", () => {
     listEl.innerHTML = heroSlidesData.map((slide, index) => `
       <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.85rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem;">
         <div style="display: flex; align-items: center; gap: 1rem; flex-grow: 1; overflow: hidden;">
-          <img src="${slide.image}" alt="Thumb" style="width: 70px; height: 45px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color); flex-shrink: 0;" onerror="this.onerror=null; this.src='assets/hero.png';">
+          <img src="${escapeHtml(slide.image)}" alt="Thumb" style="width: 70px; height: 45px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color); flex-shrink: 0;" onerror="this.onerror=null; this.src='assets/hero.png';">
           <div style="overflow: hidden;">
-            <strong style="color: var(--text-primary); font-size: 0.9rem; display: block;">Slide #${index + 1}: ${slide.caption || 'Tanpa Caption'}</strong>
-            <span style="font-size: 0.78rem; color: var(--text-muted); word-break: break-all; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;">${slide.image.substring(0, 80)}...</span>
+            <strong style="color: var(--text-primary); font-size: 0.9rem; display: block;">Slide #${index + 1}: ${escapeHtml(slide.caption || 'Tanpa Caption')}</strong>
+            <span style="font-size: 0.78rem; color: var(--text-muted); word-break: break-all; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;">${escapeHtml((slide.image || "").substring(0, 80))}...</span>
           </div>
         </div>
-        <button class="btn-secondary delete-slide-btn" data-id="${slide.id}" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; border-color: var(--accent-rose); color: var(--accent-rose); flex-shrink: 0;">
+        <button class="btn-secondary delete-slide-btn" data-id="${escapeHtml(slide.id)}" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; border-color: var(--accent-rose); color: var(--accent-rose); flex-shrink: 0;">
           <i class="fa-solid fa-trash"></i> Hapus
         </button>
       </div>
     `).join("");
 
     listEl.querySelectorAll(".delete-slide-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const id = btn.getAttribute("data-id");
         if (confirm("Apakah Anda yakin ingin menghapus slide foto banner ini?")) {
           heroSlidesData = heroSlidesData.filter(s => s.id !== id);
           if (typeof saveDynamicHeroSlides === "function") saveDynamicHeroSlides(heroSlidesData);
           renderAdminHeroSlides();
-          showToast("Foto slide banner berhasil dihapus!");
+          await notifyContentSaved("Foto slide banner berhasil dihapus!");
         }
       });
     });
@@ -312,7 +352,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const addHeroSlideForm = document.getElementById("addHeroSlideForm");
   if (addHeroSlideForm) {
-    addHeroSlideForm.addEventListener("submit", (e) => {
+    addHeroSlideForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const imgVal = document.getElementById("slideImageInput").value.trim();
       const captionVal = document.getElementById("slideCaptionInput").value.trim();
@@ -331,7 +371,7 @@ document.addEventListener("DOMContentLoaded", () => {
       addHeroSlideForm.reset();
       if (slidePreviewBox) slidePreviewBox.style.display = "none";
       renderAdminHeroSlides();
-      showToast("📸 Slide foto banner baru berhasil ditambahkan!");
+      await notifyContentSaved("Slide foto banner baru berhasil ditambahkan!");
     });
   }
 
@@ -360,11 +400,36 @@ document.addEventListener("DOMContentLoaded", () => {
      ========================================== */
   function showToast(msg) {
     if (!toastNotification) return;
-    toastNotification.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${msg}`;
+    toastNotification.textContent = msg;
     toastNotification.classList.add("show");
     setTimeout(() => {
       toastNotification.classList.remove("show");
     }, 3000);
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+  }
+
+  async function publishContent() {
+    if (!syncStatus) return;
+    syncStatus.textContent = "Menyimpan ke cloud...";
+    try {
+      await saveSiteContentToCloud();
+      syncStatus.textContent = "Tersimpan dan tersinkron ke cloud";
+    } catch (error) {
+      syncStatus.textContent = "Belum tersinkron ke cloud";
+      throw error;
+    }
+  }
+
+  async function notifyContentSaved(message) {
+    try {
+      await publishContent();
+      showToast(message);
+    } catch (error) {
+      showToast(`Perubahan disimpan di browser ini, tetapi cloud gagal: ${error.message}`);
+    }
   }
 
   /* ==========================================
@@ -376,6 +441,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("cfgStoreName").value = cfg.storeName || "";
     document.getElementById("cfgWhatsappNumber").value = cfg.whatsappNumber || "";
     document.getElementById("cfgSupportEmail").value = cfg.supportEmail || "";
+    document.getElementById("cfgWorkingHours").value = cfg.workingHours || "";
 
     document.getElementById("cfgHeroBadge").value = cfg.heroBadge || "";
     document.getElementById("cfgHeroTitlePrefix").value = cfg.heroTitlePrefix || "";
@@ -386,14 +452,188 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("cfgStatUsers").value = cfg.statUsers || "";
     document.getElementById("cfgStatLicense").value = cfg.statLicense || "";
     document.getElementById("cfgStatRating").value = cfg.statRating || "";
+    document.getElementById("cfgStatUsersLabel").value = cfg.statUsersLabel || "";
+    document.getElementById("cfgStatLicenseLabel").value = cfg.statLicenseLabel || "";
+    document.getElementById("cfgStatRatingLabel").value = cfg.statRatingLabel || "";
+  }
+
+  function initPageContentEditor() {
+    const copyForm = document.getElementById("pageCopyForm");
+    const fields = document.getElementById("pageCopyFields");
+    const labels = {
+      navHome: "Menu Beranda", navProducts: "Menu Produk", navBlog: "Menu Blog", navAddress: "Menu Alamat", navFaq: "Menu FAQ",
+      heroCtaCatalog: "Tombol hero katalog", heroCtaAbout: "Tombol hero keunggulan", btnViewDetails: "Tombol lihat fitur", btnChoosePackage: "Tombol pilih paket", modalFeaturesTab: "Tab fitur", modalSpecsTab: "Tab spesifikasi", modalPricingTab: "Tab harga", modalBuyWhatsapp: "Tombol beli via WhatsApp", modalClose: "Tombol tutup", modalSupportNote: "Catatan dukungan modal produk", filterAll: "Filter semua", filterPos: "Filter POS", filterResto: "Filter restoran", filterInventory: "Filter inventaris", filterHealth: "Filter apotek", filterService: "Filter jasa",
+      catalogTag: "Label katalog", catalogTitle: "Judul katalog", catalogDescription: "Deskripsi katalog", catalogSearchPlaceholder: "Placeholder pencarian",
+      whyTag: "Label keunggulan", whyTitle: "Judul keunggulan", whyDescription: "Deskripsi keunggulan",
+      testimonialTag: "Label testimoni", testimonialTitle: "Judul testimoni", testimonialDescription: "Deskripsi testimoni",
+      faqTag: "Label FAQ", faqTitle: "Judul FAQ", articleTag: "Label artikel", articleTitle: "Judul artikel", articleDescription: "Deskripsi artikel", articleSearchPlaceholder: "Placeholder pencarian artikel", articleFilterAll: "Filter semua artikel", articleFilterTips: "Filter tips", articleFilterInventory: "Filter stok", articleFilterBusiness: "Filter bisnis", articleReadButton: "Tombol baca", articleEmptyTitle: "Judul hasil kosong artikel", articleEmptyDescription: "Deskripsi hasil kosong artikel",
+      footerDescription: "Deskripsi footer", footerProductsTitle: "Judul kolom produk footer", footerNavTitle: "Judul kolom navigasi footer", footerAddressTitle: "Judul kontak footer",
+      footerProductPos: "Tautan produk POS", footerProductResto: "Tautan produk restoran", footerProductInventory: "Tautan produk inventaris", footerProductHealth: "Tautan produk apotek", footerProductService: "Tautan produk jasa",
+      footerNavHome: "Navigasi footer beranda", footerNavCatalog: "Navigasi footer katalog", footerNavWhy: "Navigasi footer keunggulan", footerNavTestimonials: "Navigasi footer testimoni", footerNavFaq: "Navigasi footer FAQ",
+      footerLocation: "Lokasi", footerWhatsappLabel: "Teks tautan WhatsApp",
+      footerCopyright: "Teks hak cipta", footerCredit: "Teks kredit footer"
+    };
+    if (fields) {
+      Object.entries(pageCopyData).forEach(([key, value]) => {
+        const group = document.createElement("div");
+        group.className = "editor-form-group";
+        const label = document.createElement("label");
+        label.className = "editor-label";
+        label.htmlFor = `copy-${key}`;
+        label.textContent = labels[key] || key.replace(/([A-Z])/g, " $1");
+        const input = document.createElement(key.toLowerCase().includes("description") ? "textarea" : "input");
+        input.id = `copy-${key}`;
+        input.className = "editor-input";
+        input.dataset.copyKey = key;
+        input.value = value;
+        if (input.tagName === "TEXTAREA") input.rows = 3;
+        group.append(label, input);
+        fields.appendChild(group);
+      });
+    }
+    if (copyForm) copyForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      fields.querySelectorAll("[data-copy-key]").forEach(input => { pageCopyData[input.dataset.copyKey] = input.value.trim(); });
+      saveDynamicPageCopy(pageCopyData);
+      await notifyContentSaved("Teks halaman berhasil disimpan.");
+    });
+
+    ["Blue", "Emerald", "Amber", "Rose"].forEach(name => {
+      const input = document.getElementById(`themeAccent${name}`);
+      const key = `accent${name}`;
+      if (input) input.value = visualThemeData[key] || "#3b82f6";
+    });
+    const themeForm = document.getElementById("visualThemeForm");
+    if (themeForm) themeForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      ["Blue", "Emerald", "Amber", "Rose"].forEach(name => {
+        const input = document.getElementById(`themeAccent${name}`);
+        visualThemeData[`accent${name}`] = input.value;
+      });
+      saveDynamicVisualTheme(visualThemeData);
+      await notifyContentSaved("Warna website berhasil disimpan.");
+    });
+
+    const guaranteesForm = document.getElementById("guaranteesForm");
+    const guaranteeEditor = document.getElementById("guaranteesEditor");
+    function renderGuaranteesEditor() {
+      if (!guaranteeEditor) return;
+      guaranteeEditor.replaceChildren();
+      const guarantees = Array.isArray(siteConfigData.guarantees) ? siteConfigData.guarantees : [];
+      guarantees.forEach((item, index) => {
+        const card = document.createElement("fieldset");
+        card.className = "admin-card";
+        card.style.padding = "1rem";
+        card.innerHTML = `<legend>Kartu ${index + 1}</legend><div class="admin-grid-3"><div class="editor-form-group"><label class="editor-label">Ikon Font Awesome</label><input class="editor-input" data-guarantee="icon" value=""></div><div class="editor-form-group"><label class="editor-label">Judul</label><input class="editor-input" data-guarantee="title" value=""></div><div class="editor-form-group"><label class="editor-label">Deskripsi</label><textarea class="editor-input" data-guarantee="desc" rows="2"></textarea></div></div><button type="button" class="btn-secondary remove-guarantee-btn">Hapus kartu</button>`;
+        card.querySelector('[data-guarantee="icon"]').value = item.icon || "";
+        card.querySelector('[data-guarantee="title"]').value = item.title || "";
+        card.querySelector('[data-guarantee="desc"]').value = item.desc || "";
+        card.querySelector(".remove-guarantee-btn").addEventListener("click", () => {
+          siteConfigData.guarantees.splice(index, 1);
+          renderGuaranteesEditor();
+        });
+        guaranteeEditor.appendChild(card);
+      });
+    }
+    renderGuaranteesEditor();
+    const addGuaranteeBtn = document.getElementById("addGuaranteeBtn");
+    if (addGuaranteeBtn) addGuaranteeBtn.addEventListener("click", () => {
+      siteConfigData.guarantees = siteConfigData.guarantees || [];
+      siteConfigData.guarantees.push({ icon: "fa-circle-check", title: "Keunggulan baru", desc: "Deskripsi keunggulan." });
+      renderGuaranteesEditor();
+    });
+    if (guaranteesForm) guaranteesForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      siteConfigData.guarantees = [...guaranteeEditor.querySelectorAll("fieldset")].map(card => ({
+        icon: card.querySelector('[data-guarantee="icon"]').value.trim(),
+        title: card.querySelector('[data-guarantee="title"]').value.trim(),
+        desc: card.querySelector('[data-guarantee="desc"]').value.trim()
+      }));
+      saveDynamicSiteConfig(siteConfigData);
+      await notifyContentSaved("Kartu keunggulan berhasil disimpan.");
+    });
+  }
+
+  function initArticleAdmin() {
+    const form = document.getElementById("adminArticleForm");
+    const list = document.getElementById("adminArticlesList");
+    const cancelBtn = document.getElementById("cancelArticleEditBtn");
+    if (!form || !list) return;
+
+    function render() {
+      articlesData = getStoredArticles();
+      list.replaceChildren();
+      articlesData.forEach(article => {
+        const row = document.createElement("div");
+        row.className = "admin-card";
+        row.style.padding = "1rem";
+        const heading = document.createElement("strong");
+        heading.textContent = article.title;
+        const meta = document.createElement("p");
+        meta.textContent = `${article.category} · ${article.author}`;
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "btn-secondary";
+        edit.textContent = "Edit";
+        edit.addEventListener("click", () => {
+          document.getElementById("adminArticleId").value = article.id;
+          document.getElementById("adminArticleTitle").value = article.title;
+          document.getElementById("adminArticleCategory").value = article.category;
+          document.getElementById("adminArticleAuthor").value = article.author;
+          document.getElementById("adminArticleImage").value = article.image;
+          document.getElementById("adminArticleExcerpt").value = article.excerpt;
+          document.getElementById("adminArticleContent").value = article.content;
+          cancelBtn.style.display = "inline-flex";
+          form.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "btn-secondary";
+        remove.style.marginLeft = ".5rem";
+        remove.textContent = "Hapus / Pulihkan default";
+        remove.addEventListener("click", async () => {
+          if (!confirm("Hapus artikel tambahan atau pulihkan artikel bawaan ke isi awal?")) return;
+          deleteStoredArticle(article.id);
+          render();
+          await notifyContentSaved("Artikel dihapus atau dipulihkan.");
+        });
+        row.append(heading, meta, edit, remove);
+        list.appendChild(row);
+      });
+    }
+    function resetForm() {
+      form.reset();
+      document.getElementById("adminArticleId").value = "";
+      document.getElementById("adminArticleAuthor").value = "Tim Redaksi SoftwareKatalog";
+      document.getElementById("adminArticleImage").value = "assets/hero.png";
+      cancelBtn.style.display = "none";
+    }
+    if (cancelBtn) cancelBtn.addEventListener("click", resetForm);
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const id = document.getElementById("adminArticleId").value;
+      saveStoredArticle({
+        title: document.getElementById("adminArticleTitle").value.trim(),
+        category: document.getElementById("adminArticleCategory").value.trim(),
+        author: document.getElementById("adminArticleAuthor").value.trim(),
+        image: document.getElementById("adminArticleImage").value.trim(),
+        excerpt: document.getElementById("adminArticleExcerpt").value.trim(),
+        content: document.getElementById("adminArticleContent").value.trim()
+      }, id);
+      resetForm();
+      render();
+      await notifyContentSaved("Artikel berhasil disimpan dan diterbitkan.");
+    });
+    render();
   }
 
   if (siteSettingsForm) {
-    siteSettingsForm.addEventListener("submit", (e) => {
+    siteSettingsForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       siteConfigData.storeName = document.getElementById("cfgStoreName").value.trim();
       siteConfigData.whatsappNumber = document.getElementById("cfgWhatsappNumber").value.trim();
       siteConfigData.supportEmail = document.getElementById("cfgSupportEmail").value.trim();
+      siteConfigData.workingHours = document.getElementById("cfgWorkingHours").value.trim();
 
       siteConfigData.heroBadge = document.getElementById("cfgHeroBadge").value.trim();
       siteConfigData.heroTitlePrefix = document.getElementById("cfgHeroTitlePrefix").value;
@@ -404,11 +644,14 @@ document.addEventListener("DOMContentLoaded", () => {
       siteConfigData.statUsers = document.getElementById("cfgStatUsers").value.trim();
       siteConfigData.statLicense = document.getElementById("cfgStatLicense").value.trim();
       siteConfigData.statRating = document.getElementById("cfgStatRating").value.trim();
+      siteConfigData.statUsersLabel = document.getElementById("cfgStatUsersLabel").value.trim();
+      siteConfigData.statLicenseLabel = document.getElementById("cfgStatLicenseLabel").value.trim();
+      siteConfigData.statRatingLabel = document.getElementById("cfgStatRatingLabel").value.trim();
 
       if (typeof saveDynamicSiteConfig === "function") {
         saveDynamicSiteConfig(siteConfigData);
       }
-      showToast("Pengaturan Hero & Informasi Toko berhasil diperbarui!");
+      await notifyContentSaved("Pengaturan Hero & Informasi Toko berhasil diperbarui!");
     });
   }
 
@@ -421,24 +664,24 @@ document.addEventListener("DOMContentLoaded", () => {
       <tr>
         <td>
           <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(59,130,246,0.15); color: ${item.accentColor || '#3b82f6'}; display: flex; align-items: center; justify-content: center;">
-              <i class="fa-solid ${item.icon || 'fa-calculator'}"></i>
+            <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(59,130,246,0.15); color: ${/^#[0-9a-f]{6}$/i.test(item.accentColor || "") ? item.accentColor : '#3b82f6'}; display: flex; align-items: center; justify-content: center;">
+              <i class="fa-solid ${/^[a-z0-9-]+$/i.test(item.icon || "") ? item.icon : 'fa-calculator'}"></i>
             </div>
             <div>
-              <strong style="display: block; color: var(--text-primary);">${item.title}</strong>
-              <span style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">${item.category}</span>
+              <strong style="display: block; color: var(--text-primary);">${escapeHtml(item.title)}</strong>
+              <span style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">${escapeHtml(item.category)}</span>
             </div>
           </div>
         </td>
-        <td><span class="badge-tag">${item.badge || 'Unggulan'}</span></td>
-        <td>Rp ${item.prices && item.prices.standard ? item.prices.standard.price : '750.000'}</td>
-        <td>Rp ${item.prices && item.prices.pro ? item.prices.pro.price : '1.490.000'}</td>
+        <td><span class="badge-tag">${escapeHtml(item.badge || 'Unggulan')}</span></td>
+        <td>Rp ${escapeHtml(item.prices && item.prices.standard ? item.prices.standard.price : '750.000')}</td>
+        <td>Rp ${escapeHtml(item.prices && item.prices.pro ? item.prices.pro.price : '1.490.000')}</td>
         <td>
           <div style="display: flex; gap: 0.5rem;">
-            <button class="btn-secondary edit-sw-btn" data-id="${item.id}" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+            <button class="btn-secondary edit-sw-btn" data-id="${escapeHtml(item.id)}" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
               <i class="fa-solid fa-pen"></i> Edit
             </button>
-            <button class="btn-secondary delete-sw-btn" data-id="${item.id}" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; border-color: var(--accent-rose); color: var(--accent-rose);">
+            <button class="btn-secondary delete-sw-btn" data-id="${escapeHtml(item.id)}" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; border-color: var(--accent-rose); color: var(--accent-rose);">
               <i class="fa-solid fa-trash"></i>
             </button>
           </div>
@@ -476,6 +719,17 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("swPriceStandard").value = item.prices.standard.price;
       document.getElementById("swPricePro").value = item.prices.pro.price;
       document.getElementById("swPriceEnterprise").value = item.prices.enterprise.price;
+      document.getElementById("swRating").value = item.rating || 5;
+      document.getElementById("swReviews").value = item.reviewsCount || 0;
+      document.getElementById("swAccent").value = /^#[0-9a-f]{6}$/i.test(item.accentColor || "") ? item.accentColor : "#3b82f6";
+      ["standard", "pro", "enterprise"].forEach(tier => {
+        const value = item.prices[tier] || {};
+        document.getElementById(`price${tier[0].toUpperCase()}${tier.slice(1)}Label`).value = value.label || "";
+        document.getElementById(`price${tier[0].toUpperCase()}${tier.slice(1)}Period`).value = value.period || "";
+        document.getElementById(`price${tier[0].toUpperCase()}${tier.slice(1)}Note`).value = value.note || "";
+      });
+      document.getElementById("swFeatures").value = JSON.stringify(item.features || [], null, 2);
+      document.getElementById("swSpecs").value = JSON.stringify(item.specs || [], null, 2);
 
       const imgUrl = item.image || "assets/hero.png";
       if (swImageInput) swImageInput.value = imgUrl;
@@ -484,6 +738,17 @@ document.addEventListener("DOMContentLoaded", () => {
       titleEl.textContent = "Tambah Software Baru";
       softwareEditForm.reset();
       document.getElementById("swId").value = "";
+      document.getElementById("swFeatures").value = "[]";
+      document.getElementById("swSpecs").value = "[]";
+      document.getElementById("swRating").value = "5";
+      document.getElementById("swReviews").value = "0";
+      document.getElementById("swAccent").value = "#3b82f6";
+      ["standard", "pro", "enterprise"].forEach((tier, index) => {
+        const label = tier[0].toUpperCase() + tier.slice(1);
+        document.getElementById(`price${label}Label`).value = ["Standard Desktop", "Pro Multi-PC", "Enterprise Cloud"][index];
+        document.getElementById(`price${label}Period`).value = "Sekali Bayar (Lifetime)";
+        document.getElementById(`price${label}Note`).value = "";
+      });
       if (swImageInput) swImageInput.value = "assets/hero.png";
       if (swImagePreview) swImagePreview.src = "assets/hero.png";
     }
@@ -534,7 +799,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (softwareModalCloseBtn) softwareModalCloseBtn.addEventListener("click", closeSoftwareModal);
 
   if (softwareEditForm) {
-    softwareEditForm.addEventListener("submit", (e) => {
+    softwareEditForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("swId").value;
       const title = document.getElementById("swTitle").value.trim();
@@ -546,6 +811,26 @@ document.addEventListener("DOMContentLoaded", () => {
       const pStd = document.getElementById("swPriceStandard").value.trim();
       const pPro = document.getElementById("swPricePro").value.trim();
       const pEnt = document.getElementById("swPriceEnterprise").value.trim();
+      const pricing = {};
+      ["standard", "pro", "enterprise"].forEach(tier => {
+        const label = tier[0].toUpperCase() + tier.slice(1);
+        pricing[tier] = {
+          label: document.getElementById(`price${label}Label`).value.trim(),
+          price: ({ standard: pStd, pro: pPro, enterprise: pEnt })[tier],
+          period: document.getElementById(`price${label}Period`).value.trim(),
+          note: document.getElementById(`price${label}Note`).value.trim()
+        };
+      });
+      let features;
+      let specs;
+      try {
+        features = JSON.parse(document.getElementById("swFeatures").value || "[]");
+        specs = JSON.parse(document.getElementById("swSpecs").value || "[]");
+        if (!Array.isArray(features) || !Array.isArray(specs)) throw new Error("Nilai harus berupa daftar JSON.");
+      } catch (error) {
+        alert(`Format fitur/spesifikasi tidak valid: ${error.message}`);
+        return;
+      }
 
       if (id) {
         const sw = catalogData.find(s => s.id === id);
@@ -559,6 +844,12 @@ document.addEventListener("DOMContentLoaded", () => {
           sw.prices.standard.price = pStd;
           sw.prices.pro.price = pPro;
           sw.prices.enterprise.price = pEnt;
+          sw.prices = pricing;
+          sw.rating = Number(document.getElementById("swRating").value) || 0;
+          sw.reviewsCount = Number(document.getElementById("swReviews").value) || 0;
+          sw.accentColor = document.getElementById("swAccent").value;
+          sw.features = features;
+          sw.specs = specs;
         }
       } else {
         const newSw = {
@@ -567,27 +858,16 @@ document.addEventListener("DOMContentLoaded", () => {
           tagline: tagline,
           category: category,
           badge: badge,
-          rating: 5.0,
-          reviewsCount: 1,
-          accentColor: "#3b82f6",
+          rating: Number(document.getElementById("swRating").value) || 0,
+          reviewsCount: Number(document.getElementById("swReviews").value) || 0,
+          accentColor: document.getElementById("swAccent").value,
           themeGradient: "linear-gradient(135deg, rgba(59,130,246,0.2), rgba(147,51,234,0.1))",
           icon: "fa-box-open",
           image: image,
           description: description,
-          prices: {
-            standard: { label: "Standard Desktop", price: pStd, period: "Sekali Bayar (Lifetime)", note: "1 PC Kasir" },
-            pro: { label: "Pro Multi-PC", price: pPro, period: "Sekali Bayar (Lifetime)", note: "Multi PC LAN" },
-            enterprise: { label: "Enterprise Cloud", price: pEnt, period: "Sekali Bayar (Lifetime)", note: "Unlimited PC & Cloud" }
-          },
-          features: [
-            { title: "Fitur Transaksi Cepat", desc: "Mendukung scan barcode dan cetak struk thermal.", icon: "fa-bolt" },
-            { title: "Manajemen Stok Otomatis", desc: "Melacak stok masuk dan keluar secara realtime.", icon: "fa-boxes-stacked" },
-            { title: "Laporan Keuangan", desc: "Grafik omset dan laporan laba bersih.", icon: "fa-chart-line" }
-          ],
-          specs: [
-            { label: "Sistem Operasi", val: "Windows 10 / 11" },
-            { label: "Framework", val: ".NET 8 Desktop" }
-          ]
+          prices: pricing,
+          features,
+          specs
         };
         catalogData.unshift(newSw);
       }
@@ -595,18 +875,18 @@ document.addEventListener("DOMContentLoaded", () => {
       if (typeof saveDynamicCatalog === "function") saveDynamicCatalog(catalogData);
       renderSoftwareTable();
       closeSoftwareModal();
-      showToast(id ? "Data software berhasil diperbarui!" : "Software baru berhasil ditambahkan!");
+      await notifyContentSaved(id ? "Data software berhasil diperbarui!" : "Software baru berhasil ditambahkan!");
     });
   }
 
-  function deleteSoftware(id) {
+  async function deleteSoftware(id) {
     if (confirm("Apakah Anda yakin ingin menghapus software ini dari katalog?")) {
       catalogData = catalogData.filter(s => s.id !== id);
       if (typeof saveDynamicCatalog === "function") {
         saveDynamicCatalog(catalogData);
       }
       renderSoftwareTable();
-      showToast("Software berhasil dihapus!");
+      notifyContentSaved("Software berhasil dihapus!");
     }
   }
 
@@ -618,45 +898,60 @@ document.addEventListener("DOMContentLoaded", () => {
     testimonialsAdminList.innerHTML = testimonialsData.map(t => `
       <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 0.85rem; display: flex; justify-content: space-between; align-items: flex-start;">
         <div>
-          <strong style="color: var(--text-primary); display: block;">${t.author}</strong>
-          <span style="font-size: 0.8rem; color: var(--accent-cyan); display: block;">${t.role}</span>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;">"${t.quote}"</p>
+          <strong style="color: var(--text-primary); display: block;">${escapeHtml(t.author)}</strong>
+          <span style="font-size: 0.8rem; color: var(--accent-cyan); display: block;">${escapeHtml(t.role)}</span>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;">"${escapeHtml(t.quote)}"</p>
         </div>
-        <button class="btn-secondary delete-testi-btn" data-id="${t.id}" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; border-color: var(--accent-rose); color: var(--accent-rose);">
-          <i class="fa-solid fa-trash"></i>
-        </button>
+        <div style="display:flex;gap:.4rem;"><button class="btn-secondary edit-testi-btn" data-id="${escapeHtml(t.id)}" type="button">Edit</button>
+        <button class="btn-secondary delete-testi-btn" data-id="${escapeHtml(t.id)}" type="button" style="border-color: var(--accent-rose); color: var(--accent-rose);"><i class="fa-solid fa-trash"></i></button></div>
       </div>
     `).join("");
 
-    document.querySelectorAll(".delete-testi-btn").forEach(btn => {
+    document.querySelectorAll(".edit-testi-btn").forEach(btn => {
       btn.addEventListener("click", () => {
+        const item = testimonialsData.find(x => x.id === btn.dataset.id);
+        if (!item) return;
+        document.getElementById("testiEditId").value = item.id;
+        document.getElementById("testiAuthor").value = item.author;
+        document.getElementById("testiRole").value = item.role;
+        document.getElementById("testiRating").value = item.rating;
+        document.getElementById("testiQuote").value = item.quote;
+        document.getElementById("testiFormTitle").textContent = "Edit Testimoni";
+      });
+    });
+    document.querySelectorAll(".delete-testi-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
         const id = btn.getAttribute("data-id");
         testimonialsData = testimonialsData.filter(x => x.id !== id);
         if (typeof saveDynamicTestimonials === "function") saveDynamicTestimonials(testimonialsData);
         renderTestimonialsAdmin();
-        showToast("Testimoni dihapus!");
+        await notifyContentSaved("Testimoni dihapus!");
       });
     });
   }
 
   if (testiForm) {
-    testiForm.addEventListener("submit", (e) => {
+    testiForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const author = document.getElementById("testiAuthor").value.trim();
       const role = document.getElementById("testiRole").value.trim();
       const rating = parseInt(document.getElementById("testiRating").value);
       const quote = document.getElementById("testiQuote").value.trim();
 
+      const editId = document.getElementById("testiEditId").value;
       const newTesti = {
-        id: "testi-custom-" + Date.now(),
+        id: editId || "testi-custom-" + Date.now(),
         author, role, rating, quote
       };
 
-      testimonialsData.unshift(newTesti);
+      if (editId) testimonialsData = testimonialsData.map(item => item.id === editId ? newTesti : item);
+      else testimonialsData.unshift(newTesti);
       if (typeof saveDynamicTestimonials === "function") saveDynamicTestimonials(testimonialsData);
       testiForm.reset();
+      document.getElementById("testiEditId").value = "";
+      document.getElementById("testiFormTitle").textContent = "Tambah Testimoni Baru";
       renderTestimonialsAdmin();
-      showToast("Testimoni baru berhasil ditambahkan!");
+      await notifyContentSaved(editId ? "Testimoni berhasil diperbarui!" : "Testimoni baru berhasil ditambahkan!");
     });
   }
 
@@ -668,42 +963,53 @@ document.addEventListener("DOMContentLoaded", () => {
     faqAdminList.innerHTML = faqsData.map(f => `
       <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 0.85rem; display: flex; justify-content: space-between; align-items: flex-start;">
         <div>
-          <strong style="color: var(--accent-blue); display: block;">${f.question}</strong>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;">${f.answer}</p>
+          <strong style="color: var(--accent-blue); display: block;">${escapeHtml(f.question)}</strong>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;">${escapeHtml(f.answer)}</p>
         </div>
-        <button class="btn-secondary delete-faq-btn" data-id="${f.id}" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; border-color: var(--accent-rose); color: var(--accent-rose);">
-          <i class="fa-solid fa-trash"></i>
-        </button>
+        <div style="display:flex;gap:.4rem;"><button class="btn-secondary edit-faq-btn" data-id="${escapeHtml(f.id)}" type="button">Edit</button>
+        <button class="btn-secondary delete-faq-btn" data-id="${escapeHtml(f.id)}" type="button" style="border-color: var(--accent-rose); color: var(--accent-rose);"><i class="fa-solid fa-trash"></i></button></div>
       </div>
     `).join("");
 
-    document.querySelectorAll(".delete-faq-btn").forEach(btn => {
+    document.querySelectorAll(".edit-faq-btn").forEach(btn => {
       btn.addEventListener("click", () => {
+        const item = faqsData.find(x => x.id === btn.dataset.id);
+        if (!item) return;
+        document.getElementById("faqEditId").value = item.id;
+        document.getElementById("faqQuestion").value = item.question;
+        document.getElementById("faqAnswer").value = item.answer;
+      });
+    });
+    document.querySelectorAll(".delete-faq-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
         const id = btn.getAttribute("data-id");
         faqsData = faqsData.filter(x => x.id !== id);
         if (typeof saveDynamicFaqs === "function") saveDynamicFaqs(faqsData);
         renderFaqsAdmin();
-        showToast("FAQ dihapus!");
+        await notifyContentSaved("FAQ dihapus!");
       });
     });
   }
 
   if (faqForm) {
-    faqForm.addEventListener("submit", (e) => {
+    faqForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const question = document.getElementById("faqQuestion").value.trim();
       const answer = document.getElementById("faqAnswer").value.trim();
 
+      const editId = document.getElementById("faqEditId").value;
       const newFaq = {
-        id: "faq-custom-" + Date.now(),
+        id: editId || "faq-custom-" + Date.now(),
         question, answer
       };
 
-      faqsData.push(newFaq);
+      if (editId) faqsData = faqsData.map(item => item.id === editId ? newFaq : item);
+      else faqsData.push(newFaq);
       if (typeof saveDynamicFaqs === "function") saveDynamicFaqs(faqsData);
       faqForm.reset();
+      document.getElementById("faqEditId").value = "";
       renderFaqsAdmin();
-      showToast("FAQ baru berhasil ditambahkan!");
+      await notifyContentSaved(editId ? "FAQ berhasil diperbarui!" : "FAQ baru berhasil ditambahkan!");
     });
   }
 
@@ -711,10 +1017,16 @@ document.addEventListener("DOMContentLoaded", () => {
      Reset All Content Event Handler
      ========================================== */
   if (resetDefaultsBtn) {
-    resetDefaultsBtn.addEventListener("click", () => {
+    resetDefaultsBtn.addEventListener("click", async () => {
       if (confirm("Apakah Anda yakin ingin mengembalikan seluruh isi teks, katalog, testimoni & FAQ ke versi standar awal? Semua perubahan di Admin Panel akan direset.")) {
         if (typeof resetAllDataToDefault === "function") resetAllDataToDefault();
-        location.reload();
+        try {
+          await saveSiteContentToCloud();
+          location.reload();
+        } catch (error) {
+          alert(`Data lokal direset, tetapi snapshot cloud gagal disimpan: ${error.message}`);
+          location.reload();
+        }
       }
     });
   }
@@ -751,6 +1063,79 @@ document.addEventListener("DOMContentLoaded", () => {
     const heroUploadBtn = document.getElementById("heroUploadBtn");
     const heroUploadProgress = document.getElementById("heroUploadProgress");
     const heroSlidesAdminList = document.getElementById("heroSlidesAdminList");
+    const downloadContentBackupBtn = document.getElementById("downloadContentBackupBtn");
+    const restoreContentBackupInput = document.getElementById("restoreContentBackupInput");
+
+    if (window.SK_SUPABASE_CONFIG?.url && window.SK_SUPABASE_CONFIG?.anonKey && supabaseConfigForm) {
+      if (supabaseUrlInput) supabaseUrlInput.readOnly = true;
+      if (supabaseKeyInput) supabaseKeyInput.readOnly = true;
+      const configSubmit = supabaseConfigForm.querySelector('button[type="submit"]');
+      if (configSubmit) configSubmit.hidden = true;
+      const configNote = document.createElement("p");
+      configNote.className = "editor-label";
+      configNote.textContent = "Konfigurasi deployment dikunci dan diatur melalui Environment Variables Vercel.";
+      supabaseConfigForm.appendChild(configNote);
+    }
+
+    if (downloadContentBackupBtn) {
+      downloadContentBackupBtn.addEventListener("click", async () => {
+        try {
+          if (!(await window.skSupabase.getAdminUser())) throw new Error("Login admin diperlukan.");
+          const backup = createSiteContentSnapshot();
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `site-content-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          link.click();
+          URL.revokeObjectURL(url);
+          showToast("Backup konten berhasil diunduh.");
+        } catch (error) {
+          alert(error.message || "Backup gagal dibuat.");
+        }
+      });
+    }
+
+    if (restoreContentBackupInput) {
+      restoreContentBackupInput.addEventListener("change", async () => {
+        const file = restoreContentBackupInput.files[0];
+        restoreContentBackupInput.value = "";
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+          alert("File backup maksimal 2 MB.");
+          return;
+        }
+        if (!confirm("Pulihkan backup ini dan timpa seluruh konten saat ini?")) return;
+
+        const previous = createSiteContentSnapshot();
+        try {
+          if (!(await window.skSupabase.getAdminUser())) throw new Error("Login admin diperlukan.");
+          const backup = JSON.parse(await file.text());
+          if (backup.version !== 1 || !backup.data || typeof backup.data !== "object" || Array.isArray(backup.data)) {
+            throw new Error("Format backup tidak didukung.");
+          }
+          const allowedBackupKeys = new Set([
+            "sk_site_config", "sk_software_catalog", "sk_testimonials_list", "sk_faq_list",
+            "sk_hero_slides", "sk_custom_articles", "sk_page_copy", "sk_visual_theme"
+          ]);
+          const backupEntries = Object.entries(backup.data);
+          if (!backupEntries.length || backupEntries.some(([key, value]) => !allowedBackupKeys.has(key) || typeof value !== "string")) {
+            throw new Error("Isi file backup tidak valid.");
+          }
+          if (!applySiteContentSnapshot(backup)) throw new Error("Data backup tidak valid.");
+          try {
+            await saveSiteContentToCloud();
+          } catch (error) {
+            applySiteContentSnapshot(previous);
+            throw error;
+          }
+          showToast("Backup berhasil dipulihkan ke cloud.");
+          window.location.reload();
+        } catch (error) {
+          alert(error.message || "Pemulihan backup gagal.");
+        }
+      });
+    }
 
     if (window.skSupabase) {
       const creds = window.skSupabase.getCredentials();
@@ -828,14 +1213,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const key = supabaseKeyInput.value.trim();
 
         if (window.skSupabase) {
-          window.skSupabase.saveCredentials(url, key);
-          updateSupabaseBadge(Boolean(url && key));
-          if (supabaseSaveNotice) {
-            supabaseSaveNotice.style.display = "inline-block";
-            setTimeout(() => { supabaseSaveNotice.style.display = "none"; }, 3000);
+          try {
+            window.skSupabase.saveCredentials(url, key);
+            updateSupabaseBadge(Boolean(url && key));
+            if (supabaseSaveNotice) {
+              supabaseSaveNotice.style.display = "inline-block";
+              setTimeout(() => { supabaseSaveNotice.style.display = "none"; }, 3000);
+            }
+            showToast("Konfigurasi Supabase tersimpan untuk browser ini.");
+            refreshHeroSlidesList();
+          } catch (error) {
+            alert(error.message);
           }
-          showToast("Kredensial Supabase berhasil disimpan!");
-          refreshHeroSlidesList();
         }
       });
     }

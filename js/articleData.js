@@ -81,13 +81,45 @@ const defaultArticles = [
   }
 ];
 
+function sanitizeArticleHtml(input) {
+  const template = document.createElement("template");
+  template.innerHTML = String(input || "");
+  const allowedTags = new Set(["P", "H2", "H3", "H4", "UL", "OL", "LI", "STRONG", "B", "EM", "I", "BLOCKQUOTE", "PRE", "CODE", "A", "IMG", "BR"]);
+  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_ELEMENT);
+  const elements = [];
+  while (walker.nextNode()) elements.push(walker.currentNode);
+  elements.forEach(el => {
+    if (!allowedTags.has(el.tagName)) {
+      el.replaceWith(...el.childNodes);
+      return;
+    }
+    [...el.attributes].forEach(attr => {
+      const name = attr.name.toLowerCase();
+      const value = attr.value.trim();
+      if (el.tagName === "A" && name === "href" && /^(https?:|mailto:|#|\/)/i.test(value)) return;
+      if (el.tagName === "IMG" && name === "src" && /^(https?:\/\/|\/|assets\/)[^<>"']+$/i.test(value)) return;
+      if (el.tagName === "IMG" && name === "alt") return;
+      el.removeAttribute(attr.name);
+    });
+    if (el.tagName === "A" && el.hasAttribute("href")) {
+      el.setAttribute("rel", "noopener noreferrer");
+      el.setAttribute("target", "_blank");
+    }
+  });
+  return template.innerHTML;
+}
+
 // Helper Functions for LocalStorage Persistence
 function getStoredArticles() {
   const custom = localStorage.getItem("sk_custom_articles");
   if (custom) {
     try {
       const parsed = JSON.parse(custom);
-      return [...parsed, ...defaultArticles];
+      if (!Array.isArray(parsed)) return defaultArticles;
+      const defaultsById = new Map(defaultArticles.map(article => [article.id, article]));
+      const overrides = new Map(parsed.filter(article => defaultsById.has(article.id)).map(article => [article.id, article]));
+      const additions = parsed.filter(article => !defaultsById.has(article.id));
+      return [...additions, ...defaultArticles.map(article => overrides.get(article.id) || article)];
     } catch (e) {
       return defaultArticles;
     }
@@ -95,10 +127,10 @@ function getStoredArticles() {
   return defaultArticles;
 }
 
-function saveNewArticle(articleData) {
+function saveStoredArticle(articleData, existingId = "") {
   const custom = JSON.parse(localStorage.getItem("sk_custom_articles") || "[]");
-  const newArticle = {
-    id: "art-custom-" + Date.now(),
+  const article = {
+    id: existingId || "art-custom-" + Date.now(),
     title: articleData.title,
     slug: articleData.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
     category: articleData.category || "Umum",
@@ -110,10 +142,15 @@ function saveNewArticle(articleData) {
     image: articleData.image || "assets/hero.png",
     accentColor: articleData.accentColor || "#3b82f6"
   };
-
-  custom.unshift(newArticle);
+  const index = custom.findIndex(item => item.id === article.id);
+  if (index >= 0) custom[index] = article;
+  else custom.unshift(article);
   localStorage.setItem("sk_custom_articles", JSON.stringify(custom));
-  return newArticle;
+  return article;
+}
+
+function saveNewArticle(articleData) {
+  return saveStoredArticle(articleData);
 }
 
 function deleteStoredArticle(id) {

@@ -29,24 +29,22 @@
       <div class="nav-container">
         <a href="index.html" class="brand-logo">
           <div class="brand-icon"><i class="fa-solid fa-code"></i></div>
-          <div class="brand-text">Software<span>Katalog</span></div>
+          <div class="brand-text site-store-name">SoftwareKatalog.id</div>
         </a>
 
         <ul class="nav-menu">
-          <li><a href="/" class="nav-link">Beranda</a></li>
-          <li><a href="/#katalog" class="nav-link">Produk</a></li>
-          <li><a href="/artikel" class="nav-link">Blog</a></li>
-          <li><a href="/#alamat" class="nav-link">Alamat</a></li>
-          <li><a href="/#faq" class="nav-link">FAQ</a></li>
+          <li><a href="/" class="nav-link" data-site-copy="navHome">Beranda</a></li>
+          <li><a href="/#katalog" class="nav-link" data-site-copy="navProducts">Produk</a></li>
+          <li><a href="/artikel" class="nav-link" data-site-copy="navBlog">Blog</a></li>
+          <li><a href="/#alamat" class="nav-link" data-site-copy="navAddress">Alamat</a></li>
+          <li><a href="/#faq" class="nav-link" data-site-copy="navFaq">FAQ</a></li>
         </ul>
 
         <div class="nav-actions">
           <button id="themeToggleBtn" class="theme-toggle-btn" title="Ubah Mode Gelap/Terang">
             <i class="fa-solid fa-sun"></i>
           </button>
-          <button id="openWriterBtn" class="btn-primary">
-            <i class="fa-solid fa-pen-to-square"></i> Tulis Artikel
-          </button>
+          <a href="/admin" class="btn-primary"><i class="fa-solid fa-pen-to-square"></i> Kelola Artikel</a>
           <button id="mobileMenuToggle" class="mobile-menu-toggle" aria-label="Toggle Menu" title="Toggle Menu Mobile">
             <i class="fa-solid fa-bars"></i>
           </button>
@@ -57,31 +55,31 @@
     <!-- SECTION 1: BLOG & ARTIKEL PORTAL -->
     <main id="viewBlogSection" class="catalog-section" style="padding-top: 3rem;">
       <div class="section-header">
-        <span class="section-tag">Blog & Edukasi Bisnis</span>
-        <h2 class="section-title">Artikel, Tips & Panduan Software</h2>
-        <p class="section-subtitle">Wawasan terbaru seputar efisiensi operasional toko, tips memilih software kasir, dan strategi optimasi stok gudang.</p>
+        <span class="section-tag" data-site-copy="articleTag">Blog & Edukasi Bisnis</span>
+        <h2 class="section-title" data-site-copy="articleTitle">Artikel, Tips & Panduan Software</h2>
+        <p class="section-subtitle" data-site-copy="articleDescription">Wawasan terbaru seputar efisiensi operasional toko, tips memilih software kasir, dan strategi optimasi stok gudang.</p>
       </div>
 
       <!-- Search & Category Filters -->
       <div class="catalog-controls">
         <div class="search-box-wrapper">
           <i class="fa-solid fa-magnifying-glass search-icon"></i>
-          <input type="text" id="searchArticleInput" class="search-input" placeholder="Cari judul artikel atau topik (misal: Kasir, FEFO, Stok)...">
+          <input type="text" id="searchArticleInput" class="search-input" data-site-placeholder="articleSearchPlaceholder" placeholder="Cari judul artikel atau topik (misal: Kasir, FEFO, Stok)...">
           <button id="searchClearBtn" class="search-clear-btn"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <div class="filter-categories">
           <button class="filter-btn article-filter-btn active" data-category="all">
-            <i class="fa-solid fa-border-all"></i> Semua Artikel
+            <i class="fa-solid fa-border-all"></i> <span data-site-copy="articleFilterAll">Semua Artikel</span>
           </button>
           <button class="filter-btn article-filter-btn" data-category="Tips & Trik">
-            <i class="fa-solid fa-lightbulb"></i> Tips & Trik
+            <i class="fa-solid fa-lightbulb"></i> <span data-site-copy="articleFilterTips">Tips & Trik</span>
           </button>
           <button class="filter-btn article-filter-btn" data-category="Manajemen Stok">
-            <i class="fa-solid fa-boxes-stacked"></i> Manajemen Stok
+            <i class="fa-solid fa-boxes-stacked"></i> <span data-site-copy="articleFilterInventory">Manajemen Stok</span>
           </button>
           <button class="filter-btn article-filter-btn" data-category="Panduan Bisnis">
-            <i class="fa-solid fa-chart-line"></i> Panduan Bisnis
+            <i class="fa-solid fa-chart-line"></i> <span data-site-copy="articleFilterBusiness">Panduan Bisnis</span>
           </button>
         </div>
       </div>
@@ -261,8 +259,12 @@
   </div>
 
   <!-- Scripts -->
-  <script src="js/articleData.js"></script>
-  <script src="js/articleApp.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/runtimeConfig.js"></script>
+  <script src="js/supabaseClient.js?v=4.0"></script>
+  <script src="js/softwareData.js?v=5.0"></script>
+  <script src="js/articleData.js?v=2.0"></script>
+  <script src="js/articleApp.js?v=2.0"></script>
 
   <!-- Vercel Analytics -->
   <script>

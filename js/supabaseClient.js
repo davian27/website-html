@@ -8,22 +8,43 @@
   const STORAGE_KEY_ANON = "sk_supabase_anon_key";
   const STORAGE_KEY_HERO_URL = "sk_supabase_hero_url";
   const STORAGE_KEY_HERO_SLIDES = "sk_hero_slides_cache";
-
-  // Pre-configured default credentials
-  const DEFAULT_SUPABASE_URL = "https://yvtyhwpdatrenvriormq.supabase.co";
-  const DEFAULT_SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl2dHlod3BkYXRyZW52cmlvcm1xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgwODI3NzcsImV4cCI6MjEwMzY1ODc3N30.ll2bJ_O1SpO8Bp71K74gh0Ad0QarosSWwVJRb2oqq4g";
+  const SITE_CONTENT_PATH = "cms/site-content.json";
+  const ADMIN_USER_ID = window.SK_SUPABASE_CONFIG?.adminUserId || "PASTE_ADMIN_USER_UUID_HERE";
 
   let supabaseClientInstance = null;
 
   function getSupabaseCredentials() {
-    const url = localStorage.getItem(STORAGE_KEY_URL) || DEFAULT_SUPABASE_URL;
-    const anonKey = localStorage.getItem(STORAGE_KEY_ANON) || DEFAULT_SUPABASE_ANON;
+    const runtimeConfig = window.SK_SUPABASE_CONFIG;
+    if (runtimeConfig?.url && runtimeConfig?.anonKey) {
+      localStorage.removeItem(STORAGE_KEY_URL);
+      localStorage.removeItem(STORAGE_KEY_ANON);
+    }
+    const url = runtimeConfig?.url || localStorage.getItem(STORAGE_KEY_URL) || "";
+    const anonKey = runtimeConfig?.anonKey || localStorage.getItem(STORAGE_KEY_ANON) || "";
     return { url, anonKey };
   }
 
   function saveSupabaseCredentials(url, anonKey) {
+    if (window.SK_SUPABASE_CONFIG?.url && window.SK_SUPABASE_CONFIG?.anonKey) {
+      throw new Error("Konfigurasi deployment dikelola melalui Environment Variables Vercel.");
+    }
+    const normalizedKey = anonKey.trim();
+    if (normalizedKey.startsWith("sb_secret_")) {
+      throw new Error("Secret key tidak boleh digunakan di browser. Gunakan publishable/anon key.");
+    }
+    const tokenParts = normalizedKey.split(".");
+    if (tokenParts.length === 3) {
+      try {
+        const payload = JSON.parse(atob(tokenParts[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (payload.role === "service_role") {
+          throw new Error("service_role key tidak boleh digunakan di browser. Gunakan publishable/anon key.");
+        }
+      } catch (error) {
+        if (error.message.includes("tidak boleh digunakan")) throw error;
+      }
+    }
     localStorage.setItem(STORAGE_KEY_URL, url.trim());
-    localStorage.setItem(STORAGE_KEY_ANON, anonKey.trim());
+    localStorage.setItem(STORAGE_KEY_ANON, normalizedKey);
     supabaseClientInstance = null;
   }
 
@@ -36,12 +57,41 @@
     }
 
     try {
-      supabaseClientInstance = window.supabase.createClient(url, anonKey);
+      supabaseClientInstance = window.supabase.createClient(url, anonKey, {
+        auth: {
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          persistSession: true
+        }
+      });
       return supabaseClientInstance;
     } catch (err) {
       console.warn("Gagal inisialisasi Supabase client:", err);
       return null;
     }
+  }
+
+  async function getAdminUser() {
+    const client = getSupabaseClient();
+    if (!client) return null;
+    const { data: { user }, error } = await client.auth.getUser();
+    if (error || !user || ADMIN_USER_ID === "PASTE_ADMIN_USER_UUID_HERE" || user.id !== ADMIN_USER_ID) return null;
+    return user;
+  }
+
+  async function requireAdmin() {
+    const user = await getAdminUser();
+    if (!user) throw new Error("Akses admin ditolak. Pastikan login dengan akun admin yang terdaftar dan UUID admin sudah dikonfigurasi.");
+    return user;
+  }
+
+  function validateImageFile(file) {
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+    const maxSize = 8 * 1024 * 1024;
+    if (!file || !allowedTypes.includes(file.type)) {
+      throw new Error("File harus berupa gambar JPEG, PNG, WebP, atau AVIF.");
+    }
+    if (file.size > maxSize) throw new Error("Ukuran gambar maksimal 8 MB.");
   }
 
   /**
@@ -115,7 +165,7 @@
         .list("", { sortBy: { column: "created_at", order: "desc" } });
 
       if (!listError && fileList && fileList.length > 0) {
-        const validFiles = fileList.filter(f => f.name && !f.name.startsWith('.') && f.metadata);
+        const validFiles = fileList.filter(f => f.name && f.name.startsWith("hero-slide-") && f.metadata);
 
         if (validFiles.length > 0) {
           const slides = validFiles.map((file, idx) => {
@@ -147,6 +197,8 @@
    * Upload foto Hero Slide baru ke Supabase Storage Bucket ('katalog-assets')
    */
   async function uploadHeroSlideToSupabase(file) {
+    await requireAdmin();
+    validateImageFile(file);
     const client = getSupabaseClient();
     if (!client) {
       throw new Error("Supabase URL & Anon Key belum dikonfigurasi!");
@@ -166,7 +218,7 @@
       console.error("Supabase Storage Upload Error:", uploadError);
       let tip = "\n\n(Pastikan Bucket 'katalog-assets' di Supabase sudah dibuat dengan centang Public Bucket)";
       if (uploadError.message && (uploadError.message.includes("row-level security") || uploadError.message.includes("policy"))) {
-        tip = "\n\n(Izin Upload Supabase: Di Supabase Storage -> tab Policies -> katalog-assets, klik 'New Policy' -> pilih 'Allow All / Anonymous Upload' -> Save)";
+        tip = "\n\nJalankan policy admin dari supabase-production-setup.sql. Jangan aktifkan upload anonim.";
       }
       throw new Error("Gagal mengunggah slide ke Supabase Storage: " + uploadError.message + tip);
     }
@@ -178,6 +230,7 @@
    * Hapus foto Hero Slide dari Supabase Storage Bucket ('katalog-assets')
    */
   async function deleteHeroSlideFromSupabase(fileName) {
+    await requireAdmin();
     const client = getSupabaseClient();
     if (!client) {
       throw new Error("Supabase URL & Anon Key belum dikonfigurasi!");
@@ -203,6 +256,8 @@
    * Upload foto Software Thumbnail/Cover ke Supabase Storage Bucket ('katalog-assets')
    */
   async function uploadSoftwareImageToSupabase(file) {
+    await requireAdmin();
+    validateImageFile(file);
     const client = getSupabaseClient();
     if (!client) {
       throw new Error("Supabase URL & Anon Key belum dikonfigurasi!");
@@ -230,14 +285,84 @@
     return `${publicUrlData.publicUrl}?v=${Date.now()}`;
   }
 
+  async function getSiteContentFromSupabase() {
+    const client = getSupabaseClient();
+    if (!client) return null;
+
+    try {
+      const { data } = client.storage.from("katalog-assets").getPublicUrl(SITE_CONTENT_PATH);
+      const response = await fetch(`${data.publicUrl}?v=${Date.now()}`, { signal: AbortSignal.timeout(4500) });
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`Gagal memuat konten cloud (HTTP ${response.status}).`);
+      try { return await response.json(); }
+      catch (err) { throw new Error("File konten cloud tidak berisi JSON yang valid."); }
+    } catch (err) {
+      if (err.name === "AbortError" || err.name === "TimeoutError") throw new Error("Koneksi ke Supabase melewati batas waktu.");
+      if (err.message && /not found/i.test(err.message)) return null;
+      throw err;
+    }
+  }
+
+  async function saveSiteContentToSupabase(content) {
+    await requireAdmin();
+    const client = getSupabaseClient();
+    if (!client) throw new Error("Supabase URL dan Anon Key belum dikonfigurasi.");
+
+    const file = new File([JSON.stringify(content)], "site-content.json", {
+      type: "application/json",
+      lastModified: Date.now()
+    });
+    const { error } = await client.storage
+      .from("katalog-assets")
+      .upload(SITE_CONTENT_PATH, file, {
+        cacheControl: "0",
+        contentType: "application/json",
+        upsert: true
+      });
+
+    if (error) {
+      throw new Error(`Gagal menyimpan konten ke Supabase: ${error.message}. Jalankan policy admin dari supabase-production-setup.sql dan pastikan UUID admin cocok.`);
+    }
+    return true;
+  }
+
   // Export to global scope
   window.skSupabase = {
     getCredentials: getSupabaseCredentials,
     saveCredentials: saveSupabaseCredentials,
     getClient: getSupabaseClient,
+    getAdminUser,
+    signIn: async (email, password) => {
+      const client = getSupabaseClient();
+      if (!client) throw new Error("Supabase belum dikonfigurasi.");
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (!data.user || data.user.id !== ADMIN_USER_ID || ADMIN_USER_ID === "PASTE_ADMIN_USER_UUID_HERE") {
+        await client.auth.signOut({ scope: "local" });
+        throw new Error("Akun ini tidak terdaftar sebagai admin website.");
+      }
+      return data.user;
+    },
+    signOut: async () => {
+      const client = getSupabaseClient();
+      if (client) return client.auth.signOut({ scope: "local" });
+    },
+    updatePassword: async password => {
+      await requireAdmin();
+      const { error } = await getSupabaseClient().auth.updateUser({ password });
+      if (error) throw error;
+    },
+    resetPassword: async email => {
+      const client = getSupabaseClient();
+      if (!client) throw new Error("Supabase belum dikonfigurasi.");
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/admin?passwordRecovery=true` });
+      if (error) throw error;
+    },
     getHeroSlides: getHeroSlidesFromSupabase,
     uploadHeroSlide: uploadHeroSlideToSupabase,
     deleteHeroSlide: deleteHeroSlideFromSupabase,
-    uploadSoftwareImage: uploadSoftwareImageToSupabase
+    uploadSoftwareImage: uploadSoftwareImageToSupabase,
+    getSiteContent: getSiteContentFromSupabase,
+    saveSiteContent: saveSiteContentToSupabase
   };
 })();

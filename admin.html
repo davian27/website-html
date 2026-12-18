@@ -116,6 +116,13 @@
       transform: translateX(-50%) translateY(0);
       opacity: 1;
     }
+    @media (max-width: 760px) {
+      .admin-container { padding: 1rem; }
+      .admin-header-banner { align-items: flex-start; flex-direction: column; padding: 1.25rem; }
+      .admin-grid-2, .admin-grid-3 { grid-template-columns: 1fr; }
+      .admin-card { padding: 1.25rem; }
+      .admin-table { display: block; overflow-x: auto; white-space: nowrap; }
+    }
   </style>
 </head>
 <body>
@@ -162,36 +169,33 @@
 
         <form id="adminLoginForm">
           <div id="loginErrorAlert" style="display: none; background: rgba(244,63,94,0.15); border: 1px solid var(--accent-rose); color: var(--accent-rose); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 1.25rem; text-align: left;">
-            <i class="fa-solid fa-triangle-exclamation"></i> <span id="loginErrorMsg">Username atau Password salah!</span>
+            <i class="fa-solid fa-triangle-exclamation"></i> <span id="loginErrorMsg">Email atau password salah.</span>
           </div>
 
           <div class="editor-form-group" style="text-align: left;">
-            <label class="editor-label">Username Admin</label>
+            <label class="editor-label" for="loginUsername">Email Admin</label>
             <div style="position: relative;">
-              <i class="fa-solid fa-user" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
-              <input type="text" id="loginUsername" class="editor-input" style="padding-left: 2.75rem;" placeholder="Masukkan username" required>
+              <i class="fa-solid fa-envelope" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+              <input type="email" id="loginUsername" class="editor-input" style="padding-left: 2.75rem;" placeholder="admin@domain.com" autocomplete="username" required>
             </div>
           </div>
 
           <div class="editor-form-group" style="text-align: left;">
-            <label class="editor-label">Password Admin</label>
+            <label class="editor-label" for="loginPassword">Password Admin</label>
             <div style="position: relative;">
               <i class="fa-solid fa-key" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
-              <input type="password" id="loginPassword" class="editor-input" style="padding-left: 2.75rem; padding-right: 2.75rem;" placeholder="Masukkan password" required>
+              <input type="password" id="loginPassword" class="editor-input" style="padding-left: 2.75rem; padding-right: 2.75rem;" placeholder="Masukkan password" autocomplete="current-password" required>
               <button type="button" id="togglePasswordBtn" style="position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer;">
                 <i class="fa-solid fa-eye"></i>
               </button>
             </div>
           </div>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; font-size: 0.85rem;">
-            <label style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); cursor: pointer;">
-              <input type="checkbox" id="rememberMe" checked style="accent-color: var(--accent-blue);"> Ingat Saya
-            </label>
-          </div>
-
           <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 0.85rem; font-size: 1rem;">
             <i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang
+          </button>
+          <button type="button" id="resetAdminPasswordBtn" class="btn-secondary" style="width: 100%; justify-content: center; margin-top: 0.75rem;">
+            Kirim tautan reset password
           </button>
         </form>
 
@@ -222,6 +226,7 @@
         <button id="resetDefaultsBtn" class="btn-secondary" style="border-color: var(--accent-rose); color: var(--accent-rose);">
           <i class="fa-solid fa-rotate"></i> Reset Konten ke Awal
         </button>
+        <span id="contentSyncStatus" role="status" style="font-size:.85rem;color:var(--text-secondary);">Memuat konten...</span>
       </div>
 
       <!-- Navigation Tabs -->
@@ -237,6 +242,12 @@
         </button>
         <button class="admin-tab-btn" data-tab="tabFaqManage">
           <i class="fa-solid fa-circle-question"></i> FAQ & Tanya Jawab
+        </button>
+        <button class="admin-tab-btn" data-tab="tabPageContent">
+          <i class="fa-solid fa-pen-to-square"></i> Teks & Tampilan
+        </button>
+        <button class="admin-tab-btn" data-tab="tabArticlesManage">
+          <i class="fa-solid fa-newspaper"></i> Artikel
         </button>
       </div>
 
@@ -254,7 +265,7 @@
             </span>
           </div>
           <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
-            Masukkan <strong>SUPABASE_URL</strong> & <strong>SUPABASE_ANON_KEY</strong> dari Dashboard Supabase Anda (<em>Project Settings -> API</em>) agar foto hero otomatis tersinkron ke seluruh HP & perangkat pembeli.
+            URL dan publishable/anon key tersedia untuk akses publik. File konten disimpan di <code>cms/site-content.json</code>; bucket <code>katalog-assets</code> harus Public untuk pembacaan publik. Penulisan dan penghapusan hanya diizinkan untuk UUID admin melalui policy pada <code>supabase-production-setup.sql</code>.
           </p>
 
           <form id="supabaseConfigForm">
@@ -264,7 +275,7 @@
                 <input type="text" id="supabaseUrlInput" class="editor-input" placeholder="https://xxxxxx.supabase.co">
               </div>
               <div class="editor-form-group">
-                <label class="editor-label">Supabase Anon Key</label>
+                <label class="editor-label">Supabase Publishable / Anon Key</label>
                 <input type="password" id="supabaseKeyInput" class="editor-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
               </div>
             </div>
@@ -277,6 +288,15 @@
               </span>
             </div>
           </form>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; align-items: center;">
+            <button type="button" id="downloadContentBackupBtn" class="btn-secondary">
+              <i class="fa-solid fa-download"></i> Unduh backup konten
+            </button>
+            <label for="restoreContentBackupInput" class="btn-secondary" style="cursor: pointer;">
+              <i class="fa-solid fa-upload"></i> Pulihkan backup
+            </label>
+            <input type="file" id="restoreContentBackupInput" accept="application/json,.json" hidden>
+          </div>
         </div>
 
         <!-- Form Upload & Kelola Slide Foto Hero ke Cloud -->
@@ -292,7 +312,7 @@
             <div style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.5rem;">
               <div style="flex: 1; min-width: 250px;">
                 <label class="editor-label">Pilih File Foto Slide Baru</label>
-                <input type="file" id="heroFileInput" class="editor-input" accept="image/*" required>
+                <input type="file" id="heroFileInput" class="editor-input" accept="image/jpeg,image/png,image/webp,image/avif" required>
               </div>
               <button type="submit" id="heroUploadBtn" class="btn-primary" style="padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #f59e0b, #d97706); border: none; white-space: nowrap;">
                 <i class="fa-solid fa-plus"></i> Unggah Slide Baru
@@ -328,6 +348,10 @@
             <div class="editor-form-group">
               <label class="editor-label">Email Support</label>
               <input type="email" id="cfgSupportEmail" class="editor-input" required>
+            </div>
+            <div class="editor-form-group">
+              <label class="editor-label">Jam Operasional</label>
+              <input type="text" id="cfgWorkingHours" class="editor-input">
             </div>
           </div>
 
@@ -374,6 +398,11 @@
               <input type="text" id="cfgStatRating" class="editor-input" placeholder="4.9/5">
             </div>
           </div>
+          <div class="admin-grid-3">
+            <div class="editor-form-group"><label class="editor-label">Label Statistik 1</label><input id="cfgStatUsersLabel" class="editor-input"></div>
+            <div class="editor-form-group"><label class="editor-label">Label Statistik 2</label><input id="cfgStatLicenseLabel" class="editor-input"></div>
+            <div class="editor-form-group"><label class="editor-label">Label Statistik 3</label><input id="cfgStatRatingLabel" class="editor-input"></div>
+          </div>
 
           <div style="margin-top: 2rem;">
             <button type="submit" class="btn-primary" style="padding: 0.8rem 2rem;">
@@ -382,40 +411,40 @@
           </div>
         </form>
 
-        <!-- Form Ganti Username & Password Admin -->
+        <!-- Form Ganti Password Admin -->
         <form id="changePasswordForm" class="admin-card" style="margin-top: 1.5rem;">
           <h2 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.35rem; color: var(--accent-amber);">
-            <i class="fa-solid fa-user-shield"></i> Ubah Username & Password Login Admin
+            <i class="fa-solid fa-user-shield"></i> Ubah Password Login Admin
           </h2>
           <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1.5rem;">
-            Atur kredensial akun admin Anda agar orang lain tidak bisa membuka Panel Admin ini.
+            Password akun admin dikelola oleh Supabase Auth. Gunakan password yang kuat dan unik.
           </p>
 
           <div class="admin-grid-2">
             <div class="editor-form-group">
-              <label class="editor-label">Username Admin Baru</label>
-              <input type="text" id="changeAdminUsername" class="editor-input" required placeholder="admin">
+              <label class="editor-label" for="changeAdminUsername">Email akun admin</label>
+              <input type="email" id="changeAdminUsername" class="editor-input" readonly aria-readonly="true" required placeholder="Email akun Supabase">
             </div>
-            <div class="editor-form-group">
+            <div class="editor-form-group" id="currentPasswordGroup">
               <label class="editor-label">Password Saat Ini</label>
-              <input type="password" id="changeCurrentPassword" class="editor-input" required placeholder="Masukkan password saat ini">
+              <input type="password" id="changeCurrentPassword" class="editor-input" autocomplete="current-password" required placeholder="Masukkan password saat ini">
             </div>
           </div>
 
           <div class="admin-grid-2">
             <div class="editor-form-group">
               <label class="editor-label">Password Baru</label>
-              <input type="password" id="changeNewPassword" class="editor-input" required placeholder="Masukkan password baru">
+              <input type="password" id="changeNewPassword" class="editor-input" autocomplete="new-password" minlength="12" required placeholder="Minimal 12 karakter">
             </div>
             <div class="editor-form-group">
               <label class="editor-label">Konfirmasi Password Baru</label>
-              <input type="password" id="changeConfirmPassword" class="editor-input" required placeholder="Ulangi password baru">
+              <input type="password" id="changeConfirmPassword" class="editor-input" autocomplete="new-password" minlength="12" required placeholder="Ulangi password baru">
             </div>
           </div>
 
           <div style="margin-top: 1.5rem;">
             <button type="submit" class="btn-primary" style="background: linear-gradient(135deg, #f59e0b, #ef4444); border: none; padding: 0.8rem 2rem;">
-              <i class="fa-solid fa-key"></i> Simpan Username & Password Baru
+              <i class="fa-solid fa-key"></i> Simpan Password Baru
             </button>
           </div>
         </form>
@@ -440,7 +469,7 @@
                 <label class="editor-label">Pilih Foto Dari Komputer atau URL Gambar</label>
                 <div style="display: flex; gap: 0.5rem;">
                   <input type="text" id="slideImageInput" class="editor-input" placeholder="assets/hero.png atau https://link-gambar.com/foto.jpg" required style="flex-grow: 1;">
-                  <input type="file" id="slideFileInput" accept="image/*" style="display: none;">
+                  <input type="file" id="slideFileInput" accept="image/jpeg,image/png,image/webp,image/avif" style="display: none;">
                   <button type="button" id="triggerSlideFileUploadBtn" class="btn-secondary" style="padding: 0.6rem 1rem; font-size: 0.85rem; white-space: nowrap;">
                     <i class="fa-solid fa-upload"></i> Upload Foto
                   </button>
@@ -477,6 +506,53 @@
             <!-- Rendered via JS -->
           </div>
         </div>
+      </div>
+
+      <div id="tabPageContent" class="admin-tab-content" style="display: none;">
+        <form id="pageCopyForm" class="admin-card">
+          <h2 class="card-title" style="margin-bottom: 0.4rem;">Teks Halaman Utama</h2>
+          <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Ubah judul, deskripsi, navigasi, keunggulan, dan teks footer tanpa mengedit file HTML.</p>
+          <div id="pageCopyFields" class="admin-grid-2"></div>
+          <div style="margin-top: 1.25rem;"><button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan Teks Halaman</button></div>
+        </form>
+
+        <form id="visualThemeForm" class="admin-card">
+          <h2 class="card-title" style="margin-bottom: 0.4rem;">Warna Aksen Website</h2>
+          <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Pilih warna aksen yang dipakai tombol, tautan, dan elemen penekanan.</p>
+          <div class="admin-grid-2">
+            <div class="editor-form-group"><label class="editor-label" for="themeAccentBlue">Biru</label><input id="themeAccentBlue" type="color" class="editor-input"></div>
+            <div class="editor-form-group"><label class="editor-label" for="themeAccentEmerald">Hijau</label><input id="themeAccentEmerald" type="color" class="editor-input"></div>
+            <div class="editor-form-group"><label class="editor-label" for="themeAccentAmber">Kuning</label><input id="themeAccentAmber" type="color" class="editor-input"></div>
+            <div class="editor-form-group"><label class="editor-label" for="themeAccentRose">Merah muda</label><input id="themeAccentRose" type="color" class="editor-input"></div>
+          </div>
+          <button type="submit" class="btn-primary"><i class="fa-solid fa-palette"></i> Simpan Warna</button>
+        </form>
+
+        <form id="guaranteesForm" class="admin-card">
+          <h2 class="card-title" style="margin-bottom: 0.4rem;">Kartu Keunggulan</h2>
+          <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Kelola kartu informasi yang tampil di bawah hero.</p>
+          <div id="guaranteesEditor"></div>
+          <button type="button" id="addGuaranteeBtn" class="btn-secondary"><i class="fa-solid fa-plus"></i> Tambah Kartu</button>
+          <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan Kartu</button>
+        </form>
+      </div>
+
+      <div id="tabArticlesManage" class="admin-tab-content" style="display: none;">
+        <form id="adminArticleForm" class="admin-card">
+          <h2 class="card-title" style="margin-bottom: 1.25rem;">Tulis Artikel</h2>
+          <input type="hidden" id="adminArticleId">
+          <div class="admin-grid-2">
+            <div class="editor-form-group"><label class="editor-label" for="adminArticleTitle">Judul</label><input id="adminArticleTitle" class="editor-input" required></div>
+            <div class="editor-form-group"><label class="editor-label" for="adminArticleCategory">Kategori</label><input id="adminArticleCategory" class="editor-input" required></div>
+            <div class="editor-form-group"><label class="editor-label" for="adminArticleAuthor">Penulis</label><input id="adminArticleAuthor" class="editor-input" value="Tim Redaksi SoftwareKatalog" required></div>
+            <div class="editor-form-group"><label class="editor-label" for="adminArticleImage">URL gambar</label><input id="adminArticleImage" class="editor-input" value="assets/hero.png"></div>
+          </div>
+          <div class="editor-form-group"><label class="editor-label" for="adminArticleExcerpt">Ringkasan</label><textarea id="adminArticleExcerpt" class="editor-input" rows="2"></textarea></div>
+          <div class="editor-form-group"><label class="editor-label" for="adminArticleContent">Isi artikel (HTML sederhana)</label><textarea id="adminArticleContent" class="editor-input" rows="9" required placeholder="Gunakan paragraf, judul, daftar, dan format HTML sederhana."></textarea></div>
+          <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan Artikel</button>
+          <button type="button" id="cancelArticleEditBtn" class="btn-secondary" style="display:none;">Batal Edit</button>
+        </form>
+        <div class="admin-card"><h2 class="card-title" style="margin-bottom: 1rem;">Artikel Tersimpan</h2><div id="adminArticlesList"></div></div>
       </div>
 
       <!-- TAB 2: KATALOG SOFTWARE -->
@@ -657,7 +733,7 @@
 
               <div style="flex: 1; min-width: 220px;">
                 <label class="editor-label" style="font-size: 0.8rem; margin-bottom: 0.35rem;">Pilih File Gambar Baru (Upload ke Cloud)</label>
-                <input type="file" id="swImageFile" class="editor-input" accept="image/*" style="font-size: 0.82rem; padding: 0.4rem 0.6rem; margin-bottom: 0.5rem;">
+                <input type="file" id="swImageFile" class="editor-input" accept="image/jpeg,image/png,image/webp,image/avif" style="font-size: 0.82rem; padding: 0.4rem 0.6rem; margin-bottom: 0.5rem;">
                 
                 <label class="editor-label" style="font-size: 0.8rem; margin-bottom: 0.25rem;">Atau URL Gambar Direct</label>
                 <input type="text" id="swImage" class="editor-input" placeholder="assets/hero.png" style="font-size: 0.82rem;">
@@ -683,6 +759,23 @@
               <input type="text" id="swPriceEnterprise" class="editor-input" placeholder="2.850.000" required>
             </div>
           </div>
+
+          <div class="admin-grid-3">
+            <div class="editor-form-group"><label class="editor-label">Rating produk</label><input id="swRating" type="number" class="editor-input" min="0" max="5" step="0.1"></div>
+            <div class="editor-form-group"><label class="editor-label">Jumlah ulasan</label><input id="swReviews" type="number" class="editor-input" min="0" step="1"></div>
+            <div class="editor-form-group"><label class="editor-label">Warna kartu (hex)</label><input id="swAccent" type="color" class="editor-input"></div>
+          </div>
+          <div class="admin-grid-3">
+            <div><h4>Paket Standard</h4><div class="editor-form-group"><label class="editor-label">Nama paket</label><input id="priceStandardLabel" class="editor-input"></div><div class="editor-form-group"><label class="editor-label">Periode</label><input id="priceStandardPeriod" class="editor-input"></div><div class="editor-form-group"><label class="editor-label">Catatan</label><input id="priceStandardNote" class="editor-input"></div></div>
+            <div><h4>Paket Pro</h4><div class="editor-form-group"><label class="editor-label">Nama paket</label><input id="priceProLabel" class="editor-input"></div><div class="editor-form-group"><label class="editor-label">Periode</label><input id="priceProPeriod" class="editor-input"></div><div class="editor-form-group"><label class="editor-label">Catatan</label><input id="priceProNote" class="editor-input"></div></div>
+            <div><h4>Paket Enterprise</h4><div class="editor-form-group"><label class="editor-label">Nama paket</label><input id="priceEnterpriseLabel" class="editor-input"></div><div class="editor-form-group"><label class="editor-label">Periode</label><input id="priceEnterprisePeriod" class="editor-input"></div><div class="editor-form-group"><label class="editor-label">Catatan</label><input id="priceEnterpriseNote" class="editor-input"></div></div>
+          </div>
+
+          <div class="admin-grid-2" style="margin-top:1rem;">
+            <div class="editor-form-group"><label class="editor-label" for="swFeatures">Daftar Fitur (JSON)</label><textarea id="swFeatures" class="editor-input" rows="8" placeholder='[{"title":"Nama fitur","desc":"Penjelasan","icon":"fa-bolt"}]'></textarea></div>
+            <div class="editor-form-group"><label class="editor-label" for="swSpecs">Spesifikasi (JSON)</label><textarea id="swSpecs" class="editor-input" rows="8" placeholder='[{"label":"Sistem Operasi","val":"Windows 11"}]'></textarea></div>
+          </div>
+          <p style="color:var(--text-muted);font-size:.82rem;">Isi sebagai daftar JSON. Setiap fitur memakai <code>title</code>, <code>desc</code>, <code>icon</code>; spesifikasi memakai <code>label</code> dan <code>val</code>.</p>
         </div>
 
         <div class="modal-footer">
@@ -700,9 +793,11 @@
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabaseClient.js?v=2.0"></script>
-  <script src="js/softwareData.js?v=3.0"></script>
-  <script src="js/adminApp.js?v=6.0"></script>
+  <script src="js/runtimeConfig.js"></script>
+  <script src="js/supabaseClient.js?v=4.0"></script>
+  <script src="js/softwareData.js?v=5.0"></script>
+  <script src="js/articleData.js?v=2.0"></script>
+  <script src="js/adminApp.js?v=8.0"></script>
 
   <!-- Vercel Analytics -->
   <script>
