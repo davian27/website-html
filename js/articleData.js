@@ -149,10 +149,6 @@ function saveStoredArticle(articleData, existingId = "") {
   return article;
 }
 
-function saveNewArticle(articleData) {
-  return saveStoredArticle(articleData);
-}
-
 function deleteStoredArticle(id) {
   let custom = JSON.parse(localStorage.getItem("sk_custom_articles") || "[]");
   custom = custom.filter(a => a.id !== id);

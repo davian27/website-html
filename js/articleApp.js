@@ -1,5 +1,5 @@
 /**
- * Article App Logic - Blog Portal & Article Writer Editor
+ * Article App Logic - Blog Portal
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -29,11 +29,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const searchInput = document.getElementById("searchArticleInput");
   const searchClearBtn = document.getElementById("searchClearBtn");
   
-  // View Switchers
-  const viewBlogSection = document.getElementById("viewBlogSection");
-  const viewWriterSection = document.getElementById("viewWriterSection");
-  const openWriterBtn = document.getElementById("openWriterBtn");
-  const cancelWriterBtn = document.getElementById("cancelWriterBtn");
   const adminArticleLink = document.getElementById("adminArticleLink");
   const supabaseAuthClient = window.skSupabase?.getClient();
   let isArticleAdmin = false;
@@ -46,7 +41,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       console.warn("Gagal memeriksa akses admin artikel:", error);
     }
     if (adminArticleLink) adminArticleLink.style.display = isArticleAdmin ? "inline-flex" : "none";
-    if (viewWriterSection && !isArticleAdmin) viewWriterSection.style.display = "none";
     return isArticleAdmin;
   }
 
@@ -56,23 +50,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (event === "SIGNED_OUT") {
         isArticleAdmin = false;
         if (adminArticleLink) adminArticleLink.style.display = "none";
-        if (viewWriterSection) viewWriterSection.style.display = "none";
-        if (viewBlogSection) viewBlogSection.style.display = "block";
       } else if (["SIGNED_IN", "TOKEN_REFRESHED", "PASSWORD_RECOVERY", "USER_UPDATED"].includes(event)) {
         window.setTimeout(refreshArticleAdminAccess, 0);
       }
     });
   }
-  
-  // Form Elements
-  const articleForm = document.getElementById("articleForm");
-  const inputTitle = document.getElementById("inputTitle");
-  const inputCategory = document.getElementById("inputCategory");
-  const inputAuthor = document.getElementById("inputAuthor");
-  const inputImage = document.getElementById("inputImage");
-  const inputExcerpt = document.getElementById("inputExcerpt");
-  const inputContent = document.getElementById("inputContent");
-  const livePreview = document.getElementById("livePreview");
   
   // Reader Modal Elements
   const readerModal = document.getElementById("readerModal");
@@ -224,116 +206,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.body.style.overflow = "";
     }
   }
-
-  /* ==========================================
-     Editor Formatting Toolbar
-     ========================================== */
-  document.querySelectorAll(".editor-tool-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const tag = btn.getAttribute("data-tag");
-      insertTag(tag);
-    });
-  });
-
-  function insertTag(tag) {
-    if (!inputContent) return;
-    const start = inputContent.selectionStart;
-    const end = inputContent.selectionEnd;
-    const selected = inputContent.value.substring(start, end) || "Teks contoh di sini";
-
-    let formatted = "";
-    switch(tag) {
-      case "b": formatted = `<b>${selected}</b>`; break;
-      case "i": formatted = `<i>${selected}</i>`; break;
-      case "h2": formatted = `\n<h2>${selected}</h2>\n`; break;
-      case "h3": formatted = `\n<h3>${selected}</h3>\n`; break;
-      case "ul": formatted = `\n<ul>\n  <li>${selected}</li>\n</ul>\n`; break;
-      case "quote": formatted = `\n<blockquote>${selected}</blockquote>\n`; break;
-      case "code": formatted = `\n<pre><code>${selected}</code></pre>\n`; break;
-      case "img": formatted = `\n<img src="${selected}" alt="Gambar Artikel" style="max-width:100%; border-radius:12px; margin:1rem 0;">\n`; break;
-      default: formatted = selected;
-    }
-
-    inputContent.value = inputContent.value.substring(0, start) + formatted + inputContent.value.substring(end);
-    updateLivePreview();
-  }
-
-  if (inputContent) {
-    inputContent.addEventListener("input", updateLivePreview);
-  }
-  if (inputTitle) {
-    inputTitle.addEventListener("input", updateLivePreview);
-  }
-
-  function updateLivePreview() {
-    if (!livePreview) return;
-    const titleVal = inputTitle.value || "Judul Artikel Anda Akan Muncul Di Sini";
-    const contentVal = inputContent.value || "<p style='color:var(--text-muted);'>Tulis konten artikel Anda di kolom sebelah kiri untuk melihat hasil tampilan di sini...</p>";
-
-    livePreview.innerHTML = `
-      <h2 style="font-size: 1.6rem; font-weight: 800; margin-bottom: 1rem; color: var(--text-primary);">${escapeHtml(titleVal)}</h2>
-      <div class="article-formatted-content">${sanitizeArticleHtml(contentVal)}</div>
-    `;
-  }
-
-  /* ==========================================
-     Article Form Submit Handler
-     ========================================== */
-  if (articleForm) {
-    articleForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-
-      if (!await refreshArticleAdminAccess()) {
-        alert("Login admin diperlukan untuk menulis artikel.");
-        return;
-      }
-
-      const title = inputTitle.value.trim();
-      const category = inputCategory.value;
-      const author = inputAuthor.value.trim() || "Admin Penulis";
-      const image = inputImage.value.trim() || "assets/hero.png";
-      const excerpt = inputExcerpt.value.trim();
-      const content = inputContent.value.trim();
-
-      if (!title || !content) {
-        alert("Judul dan Konten Artikel wajib diisi!");
-        return;
-      }
-
-      if (typeof saveNewArticle === "function") {
-        saveNewArticle({ title, category, author, image, excerpt, content });
-      }
-
-      alert("🎉 Artikel berhasil dipublikasikan!");
-      articleForm.reset();
-      updateLivePreview();
-
-      // Switch back to blog view
-      switchView("blog");
-      loadArticles();
-    });
-  }
-
-  /* ==========================================
-     View Switcher (Blog vs Writer Panel)
-     ========================================== */
-  function switchView(viewName) {
-    if (viewName === "writer") {
-      if (!isArticleAdmin) return;
-      viewBlogSection.style.display = "none";
-      viewWriterSection.style.display = "block";
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      viewBlogSection.style.display = "block";
-      viewWriterSection.style.display = "none";
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }
-
-  if (openWriterBtn) openWriterBtn.addEventListener("click", async () => {
-    if (await refreshArticleAdminAccess()) switchView("writer");
-  });
-  if (cancelWriterBtn) cancelWriterBtn.addEventListener("click", () => switchView("blog"));
 
   /* ==========================================
      Search & Filters

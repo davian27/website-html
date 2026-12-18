@@ -4,9 +4,6 @@
  */
 
 (function () {
-  const STORAGE_KEY_URL = "sk_supabase_url";
-  const STORAGE_KEY_ANON = "sk_supabase_anon_key";
-  const STORAGE_KEY_HERO_URL = "sk_supabase_hero_url";
   const STORAGE_KEY_HERO_SLIDES = "sk_hero_slides_cache";
   const SITE_CONTENT_PATH = "cms/site-content.json";
   const ADMIN_USER_ID = window.SK_SUPABASE_CONFIG?.adminUserId || "PASTE_ADMIN_USER_UUID_HERE";
@@ -15,37 +12,7 @@
 
   function getSupabaseCredentials() {
     const runtimeConfig = window.SK_SUPABASE_CONFIG;
-    if (runtimeConfig?.url && runtimeConfig?.anonKey) {
-      localStorage.removeItem(STORAGE_KEY_URL);
-      localStorage.removeItem(STORAGE_KEY_ANON);
-    }
-    const url = runtimeConfig?.url || localStorage.getItem(STORAGE_KEY_URL) || "";
-    const anonKey = runtimeConfig?.anonKey || localStorage.getItem(STORAGE_KEY_ANON) || "";
-    return { url, anonKey };
-  }
-
-  function saveSupabaseCredentials(url, anonKey) {
-    if (window.SK_SUPABASE_CONFIG?.url && window.SK_SUPABASE_CONFIG?.anonKey) {
-      throw new Error("Konfigurasi deployment dikelola melalui Environment Variables Vercel.");
-    }
-    const normalizedKey = anonKey.trim();
-    if (normalizedKey.startsWith("sb_secret_")) {
-      throw new Error("Secret key tidak boleh digunakan di browser. Gunakan publishable/anon key.");
-    }
-    const tokenParts = normalizedKey.split(".");
-    if (tokenParts.length === 3) {
-      try {
-        const payload = JSON.parse(atob(tokenParts[1].replace(/-/g, "+").replace(/_/g, "/")));
-        if (payload.role === "service_role") {
-          throw new Error("service_role key tidak boleh digunakan di browser. Gunakan publishable/anon key.");
-        }
-      } catch (error) {
-        if (error.message.includes("tidak boleh digunakan")) throw error;
-      }
-    }
-    localStorage.setItem(STORAGE_KEY_URL, url.trim());
-    localStorage.setItem(STORAGE_KEY_ANON, normalizedKey);
-    supabaseClientInstance = null;
+    return { url: runtimeConfig?.url || "", anonKey: runtimeConfig?.anonKey || "" };
   }
 
   function getSupabaseClient() {
@@ -329,7 +296,6 @@
   // Export to global scope
   window.skSupabase = {
     getCredentials: getSupabaseCredentials,
-    saveCredentials: saveSupabaseCredentials,
     getClient: getSupabaseClient,
     getAdminUser,
     signIn: async (email, password) => {

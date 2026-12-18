@@ -269,40 +269,14 @@
       <!-- TAB 1: SITE SETTINGS & HERO -->
       <div id="tabSiteSettings" class="admin-tab-content active">
 
-        <!-- Form Integrasi Supabase Cloud -->
-        <div class="admin-card" style="margin-bottom: 1.5rem; border: 1px solid rgba(59, 130, 246, 0.4); background: rgba(15, 23, 42, 0.6);">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
-            <h2 style="font-size: 1.2rem; font-weight: 700; color: #3b82f6; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
-              <i class="fa-solid fa-database"></i> Integrasi Supabase Cloud (Sync All Devices)
-            </h2>
-            <span id="supabaseStatusBadge" style="font-size: 0.78rem; padding: 0.25rem 0.75rem; border-radius: 999px; background: rgba(239, 68, 68, 0.15); color: #ef4444; font-weight: 600; border: 1px solid rgba(239, 68, 68, 0.3);">
-              Belum Terkoneksi
-            </span>
-          </div>
+        <!-- Backup dan pemulihan konten -->
+        <div class="admin-card" style="margin-bottom: 1.5rem;">
+          <h2 style="font-size: 1.2rem; font-weight: 700; color: var(--accent-blue); margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-box-archive"></i> Backup & Pemulihan Konten
+          </h2>
           <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
-            URL dan publishable/anon key tersedia untuk akses publik. File konten disimpan di <code>cms/site-content.json</code>; bucket <code>katalog-assets</code> harus Public untuk pembacaan publik. Penulisan dan penghapusan hanya diizinkan untuk UUID admin melalui policy pada <code>supabase-production-setup.sql</code>.
+            Simpan salinan konten situs atau pulihkan dari file backup JSON.
           </p>
-
-          <form id="supabaseConfigForm">
-            <div class="admin-grid-2">
-              <div class="editor-form-group">
-                <label class="editor-label">Supabase URL</label>
-                <input type="text" id="supabaseUrlInput" class="editor-input" placeholder="https://xxxxxx.supabase.co">
-              </div>
-              <div class="editor-form-group">
-                <label class="editor-label">Supabase Publishable / Anon Key</label>
-                <input type="password" id="supabaseKeyInput" class="editor-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
-              </div>
-            </div>
-            <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 1rem;">
-              <button type="submit" class="btn-primary" style="padding: 0.75rem 1.5rem; font-size: 0.9rem;">
-                <i class="fa-solid fa-plug-circle-check"></i> Simpan Kunci Supabase
-              </button>
-              <span id="supabaseSaveNotice" style="font-size: 0.85rem; color: var(--accent-emerald); display: none;">
-                <i class="fa-solid fa-circle-check"></i> Kredensial Supabase tersimpan!
-              </span>
-            </div>
-          </form>
           <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; align-items: center;">
             <button type="button" id="downloadContentBackupBtn" class="btn-secondary">
               <i class="fa-solid fa-download"></i> Unduh backup konten
@@ -809,10 +783,10 @@
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/runtimeConfig.js"></script>
-  <script src="js/supabaseClient.js?v=4.0"></script>
+  <script src="js/supabaseClient.js?v=5.0"></script>
   <script src="js/softwareData.js?v=5.0"></script>
-  <script src="js/articleData.js?v=2.0"></script>
-  <script src="js/adminApp.js?v=9.0"></script>
+  <script src="js/articleData.js?v=3.0"></script>
+  <script src="js/adminApp.js?v=10.0"></script>
 
   <!-- Vercel Analytics -->
   <script>

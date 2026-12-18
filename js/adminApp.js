@@ -114,7 +114,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderTestimonialsAdmin();
   renderFaqsAdmin();
   setupEventListeners();
-  initSupabaseAdminUI();
+  initCloudContentTools();
   initPageContentEditor();
   initArticleAdmin();
 
@@ -1166,15 +1166,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   /* ==========================================
-     Supabase Config & Cloud Hero Slideshow Handlers
+     Cloud Content Backup & Hero Slides
      ========================================== */
-  function initSupabaseAdminUI() {
-    const supabaseConfigForm = document.getElementById("supabaseConfigForm");
-    const supabaseUrlInput = document.getElementById("supabaseUrlInput");
-    const supabaseKeyInput = document.getElementById("supabaseKeyInput");
-    const supabaseStatusBadge = document.getElementById("supabaseStatusBadge");
-    const supabaseSaveNotice = document.getElementById("supabaseSaveNotice");
-
+  function initCloudContentTools() {
     const heroUploadForm = document.getElementById("heroUploadForm");
     const heroFileInput = document.getElementById("heroFileInput");
     const heroUploadBtn = document.getElementById("heroUploadBtn");
@@ -1182,17 +1176,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const heroSlidesAdminList = document.getElementById("heroSlidesAdminList");
     const downloadContentBackupBtn = document.getElementById("downloadContentBackupBtn");
     const restoreContentBackupInput = document.getElementById("restoreContentBackupInput");
-
-    if (window.SK_SUPABASE_CONFIG?.url && window.SK_SUPABASE_CONFIG?.anonKey && supabaseConfigForm) {
-      if (supabaseUrlInput) supabaseUrlInput.readOnly = true;
-      if (supabaseKeyInput) supabaseKeyInput.readOnly = true;
-      const configSubmit = supabaseConfigForm.querySelector('button[type="submit"]');
-      if (configSubmit) configSubmit.hidden = true;
-      const configNote = document.createElement("p");
-      configNote.className = "editor-label";
-      configNote.textContent = "Konfigurasi deployment dikunci dan diatur melalui Environment Variables Vercel.";
-      supabaseConfigForm.appendChild(configNote);
-    }
 
     if (downloadContentBackupBtn) {
       downloadContentBackupBtn.addEventListener("click", async () => {
@@ -1254,29 +1237,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     }
 
-    if (window.skSupabase) {
-      const creds = window.skSupabase.getCredentials();
-      if (supabaseUrlInput) supabaseUrlInput.value = creds.url;
-      if (supabaseKeyInput) supabaseKeyInput.value = creds.anonKey;
-
-      updateSupabaseBadge(Boolean(creds.url && creds.anonKey));
-      refreshHeroSlidesList();
-    }
-
-    function updateSupabaseBadge(isConnected) {
-      if (!supabaseStatusBadge) return;
-      if (isConnected) {
-        supabaseStatusBadge.textContent = "Terkoneksi ke Cloud";
-        supabaseStatusBadge.style.background = "rgba(16, 185, 129, 0.15)";
-        supabaseStatusBadge.style.color = "#10b981";
-        supabaseStatusBadge.style.borderColor = "rgba(16, 185, 129, 0.3)";
-      } else {
-        supabaseStatusBadge.textContent = "Belum Terkoneksi";
-        supabaseStatusBadge.style.background = "rgba(239, 68, 68, 0.15)";
-        supabaseStatusBadge.style.color = "#ef4444";
-        supabaseStatusBadge.style.borderColor = "rgba(239, 68, 68, 0.3)";
-      }
-    }
+    if (window.skSupabase) refreshHeroSlidesList();
 
     async function refreshHeroSlidesList() {
       if (!heroSlidesAdminList || !window.skSupabase) return;
@@ -1323,29 +1284,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
 
-    if (supabaseConfigForm) {
-      supabaseConfigForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const url = supabaseUrlInput.value.trim();
-        const key = supabaseKeyInput.value.trim();
-
-        if (window.skSupabase) {
-          try {
-            window.skSupabase.saveCredentials(url, key);
-            updateSupabaseBadge(Boolean(url && key));
-            if (supabaseSaveNotice) {
-              supabaseSaveNotice.style.display = "inline-block";
-              setTimeout(() => { supabaseSaveNotice.style.display = "none"; }, 3000);
-            }
-            showToast("Konfigurasi Supabase tersimpan untuk browser ini.");
-            refreshHeroSlidesList();
-          } catch (error) {
-            alert(error.message);
-          }
-        }
-      });
-    }
-
     if (heroUploadForm) {
       heroUploadForm.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -1355,8 +1293,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           return;
         }
 
-        if (!window.skSupabase || !window.skSupabase.getCredentials().url) {
-          alert("Silakan isi & simpan Supabase URL & Anon Key terlebih dahulu di form bagian atas!");
+        if (!window.skSupabase?.getClient()) {
+          alert("Layanan cloud belum dikonfigurasi untuk deployment ini.");
           return;
         }
 

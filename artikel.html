@@ -90,98 +90,6 @@
       </div>
     </main>
 
-    <!-- SECTION 2: EDITOR TULIS ARTIKEL (WRITER PANEL) -->
-    <main id="viewWriterSection" class="catalog-section" style="display: none; padding-top: 3rem;">
-      <div class="section-header" style="text-align: left; max-width: 100%; margin-bottom: 2rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-          <div>
-            <span class="section-tag"><i class="fa-solid fa-pen-nib"></i> Modul Penulis</span>
-            <h2 class="section-title">Buat & Publikasikan Artikel Baru</h2>
-          </div>
-          <button id="cancelWriterBtn" class="btn-secondary">
-            <i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar Artikel
-          </button>
-        </div>
-      </div>
-
-      <div class="writer-grid">
-        <!-- Editor Form -->
-        <div class="editor-form-card">
-          <form id="articleForm">
-            
-            <div class="editor-form-group">
-              <label class="editor-label">Judul Artikel <span style="color:var(--accent-rose);">*</span></label>
-              <input type="text" id="inputTitle" class="editor-input" placeholder="Masukkan judul artikel yang menarik..." required>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="editor-form-group">
-                <label class="editor-label">Kategori</label>
-                <select id="inputCategory" class="editor-select">
-                  <option value="Tips & Trik">Tips & Trik</option>
-                  <option value="Manajemen Stok">Manajemen Stok</option>
-                  <option value="Panduan Bisnis">Panduan Bisnis</option>
-                  <option value="Update Software">Update Software</option>
-                  <option value="Review Produk">Review Produk</option>
-                </select>
-              </div>
-
-              <div class="editor-form-group">
-                <label class="editor-label">Nama Penulis</label>
-                <input type="text" id="inputAuthor" class="editor-input" placeholder="Tim Redaksi / Nama Anda" value="Tim Redaksi SoftwareKatalog">
-              </div>
-            </div>
-
-            <div class="editor-form-group">
-              <label class="editor-label">URL Gambar Banner / Cover</label>
-              <input type="text" id="inputImage" class="editor-input" placeholder="assets/hero.png atau URL gambar online" value="assets/hero.png">
-            </div>
-
-            <div class="editor-form-group">
-              <label class="editor-label">Ringkasan / Excerpt Singkat</label>
-              <textarea id="inputExcerpt" class="editor-input" rows="2" placeholder="Tuliskan 1-2 kalimat ringkasan artikel ini..."></textarea>
-            </div>
-
-            <div class="editor-form-group">
-              <label class="editor-label">Isi Konten Artikel <span style="color:var(--accent-rose);">*</span></label>
-              
-              <!-- Formatting Toolbar -->
-              <div class="editor-toolbar">
-                <button type="button" class="editor-tool-btn" data-tag="b" title="Cetak Tebal"><b>B</b></button>
-                <button type="button" class="editor-tool-btn" data-tag="i" title="Cetak Miring"><i>I</i></button>
-                <button type="button" class="editor-tool-btn" data-tag="h2" title="Sub-Judul H2">H2</button>
-                <button type="button" class="editor-tool-btn" data-tag="h3" title="Sub-Judul H3">H3</button>
-                <button type="button" class="editor-tool-btn" data-tag="ul" title="Daftar List"><i class="fa-solid fa-list-ul"></i> List</button>
-                <button type="button" class="editor-tool-btn" data-tag="quote" title="Kutipan/Quote"><i class="fa-solid fa-quote-right"></i> Quote</button>
-                <button type="button" class="editor-tool-btn" data-tag="code" title="Kode/Snippet"><i class="fa-solid fa-code"></i> Code</button>
-                <button type="button" class="editor-tool-btn" data-tag="img" title="Sisipkan Gambar"><i class="fa-solid fa-image"></i> Image</button>
-              </div>
-
-              <textarea id="inputContent" class="editor-input editor-textarea-with-toolbar" placeholder="Tulis artikel Anda di sini. Gunakan tombol toolbar di atas untuk format teks..." required></textarea>
-            </div>
-
-            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
-              <button type="submit" class="btn-primary" style="flex-grow: 1; justify-content: center;">
-                <i class="fa-solid fa-paper-plane"></i> Publikasikan Artikel Sekarang
-              </button>
-            </div>
-
-          </form>
-        </div>
-
-        <!-- Live Preview Card -->
-        <div class="live-preview-card">
-          <div style="font-weight: 700; font-size: 0.85rem; color: var(--accent-cyan); text-transform: uppercase; margin-bottom: 1rem; letter-spacing: 1px;">
-            <i class="fa-solid fa-eye"></i> Live Article Preview
-          </div>
-          
-          <div id="livePreview">
-            <!-- Dynamically updated as author types -->
-          </div>
-        </div>
-      </div>
-    </main>
-
     <!-- Footer -->
     <footer class="footer">
       <div class="footer-grid">
@@ -261,10 +169,10 @@
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/runtimeConfig.js"></script>
-  <script src="js/supabaseClient.js?v=4.0"></script>
+  <script src="js/supabaseClient.js?v=5.0"></script>
   <script src="js/softwareData.js?v=5.0"></script>
-  <script src="js/articleData.js?v=2.0"></script>
-  <script src="js/articleApp.js?v=3.0"></script>
+  <script src="js/articleData.js?v=3.0"></script>
+  <script src="js/articleApp.js?v=4.0"></script>
 
   <!-- Vercel Analytics -->
   <script>
