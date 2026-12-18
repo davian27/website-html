@@ -704,10 +704,19 @@
           </div>
 
           <div class="admin-grid-2" style="margin-top:1rem;">
-            <div class="editor-form-group"><label class="editor-label" for="swFeatures">Daftar Fitur (JSON)</label><textarea id="swFeatures" class="editor-input" rows="8" placeholder='[{"title":"Nama fitur","desc":"Penjelasan","icon":"fa-bolt"}]'></textarea></div>
-            <div class="editor-form-group"><label class="editor-label" for="swSpecs">Spesifikasi (JSON)</label><textarea id="swSpecs" class="editor-input" rows="8" placeholder='[{"label":"Sistem Operasi","val":"Windows 11"}]'></textarea></div>
+            <section class="software-list-editor">
+              <h3 class="editor-label">Daftar Fitur</h3>
+              <p class="software-list-help">Isi nama dan penjelasan fitur. Ikon bersifat opsional, misalnya <code>fa-bolt</code>.</p>
+              <div id="swFeaturesList" class="software-entry-list"></div>
+              <button type="button" id="addSwFeatureBtn" class="btn-secondary software-entry-add"><i class="fa-solid fa-plus"></i> Tambah fitur</button>
+            </section>
+            <section class="software-list-editor">
+              <h3 class="editor-label">Spesifikasi</h3>
+              <p class="software-list-help">Isi nama spesifikasi dan nilainya, misalnya Sistem Operasi — Windows 11.</p>
+              <div id="swSpecsList" class="software-entry-list"></div>
+              <button type="button" id="addSwSpecBtn" class="btn-secondary software-entry-add"><i class="fa-solid fa-plus"></i> Tambah spesifikasi</button>
+            </section>
           </div>
-          <p style="color:var(--text-muted);font-size:.82rem;">Isi sebagai daftar JSON. Setiap fitur memakai <code>title</code>, <code>desc</code>, <code>icon</code>; spesifikasi memakai <code>label</code> dan <code>val</code>.</p>
         </div>
 
         <div class="modal-footer">
@@ -729,7 +738,7 @@
   <script src="js/supabaseClient.js?v=5.0"></script>
   <script src="js/softwareData.js?v=6.0"></script>
   <script src="js/articleData.js?v=3.0"></script>
-  <script src="js/adminApp.js?v=12.0"></script>
+  <script src="js/adminApp.js?v=13.0"></script>
 
   <!-- Vercel Analytics -->
   <script>

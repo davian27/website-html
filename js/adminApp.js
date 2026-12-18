@@ -109,6 +109,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initTheme();
   populateSiteSettingsForm();
   renderSoftwareTable();
+  initSoftwareDetailEditors();
   renderTestimonialsAdmin();
   renderFaqsAdmin();
   setupEventListeners();
@@ -630,6 +631,78 @@ document.addEventListener("DOMContentLoaded", async () => {
   /* ==========================================
      TAB 2: Katalog Software Management (CRUD)
      ========================================== */
+  const softwareFeatureFields = [
+    { key: "title", label: "Nama fitur", placeholder: "Contoh: Manajemen stok" },
+    { key: "desc", label: "Penjelasan", placeholder: "Jelaskan fungsi fitur" },
+    { key: "icon", label: "Ikon", placeholder: "fa-boxes-stacked" }
+  ];
+  const softwareSpecFields = [
+    { key: "label", label: "Nama spesifikasi", placeholder: "Contoh: Sistem Operasi" },
+    { key: "val", label: "Nilai", placeholder: "Contoh: Windows 11" }
+  ];
+
+  function createSoftwareEntryRow(fields, entry, rowClass) {
+    const row = document.createElement("div");
+    row.className = `software-entry-row ${rowClass}`;
+
+    fields.forEach(field => {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "editor-input";
+      input.dataset.entryField = field.key;
+      input.setAttribute("aria-label", field.label);
+      input.placeholder = field.placeholder;
+      input.value = typeof entry?.[field.key] === "string" ? entry[field.key] : "";
+      row.append(input);
+    });
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "btn-secondary software-entry-remove";
+    removeButton.setAttribute("aria-label", `Hapus ${rowClass === "feature-entry" ? "fitur" : "spesifikasi"}`);
+    removeButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i><span>Hapus</span>';
+    removeButton.addEventListener("click", () => {
+      const list = row.parentElement;
+      row.remove();
+      if (list && !list.children.length) list.append(createSoftwareEntryRow(fields, {}, rowClass));
+    });
+    row.append(removeButton);
+    return row;
+  }
+
+  function renderSoftwareEntryRows(containerId, fields, entries, rowClass) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const rows = Array.isArray(entries) && entries.length ? entries : [{}];
+    container.replaceChildren(...rows.map(entry => createSoftwareEntryRow(fields, entry, rowClass)));
+  }
+
+  function readSoftwareEntryRows(containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return [];
+    return [...container.querySelectorAll(".software-entry-row")].map(row => {
+      const entry = {};
+      row.querySelectorAll("[data-entry-field]").forEach(input => {
+        entry[input.dataset.entryField] = input.value.trim();
+      });
+      return entry;
+    }).filter(entry => Object.values(entry).some(Boolean));
+  }
+
+  function initSoftwareDetailEditors() {
+    renderSoftwareEntryRows("swFeaturesList", softwareFeatureFields, [], "feature-entry");
+    renderSoftwareEntryRows("swSpecsList", softwareSpecFields, [], "spec-entry");
+
+    const addFeatureButton = document.getElementById("addSwFeatureBtn");
+    const addSpecButton = document.getElementById("addSwSpecBtn");
+    addFeatureButton?.addEventListener("click", () => {
+      document.getElementById("swFeaturesList")?.append(createSoftwareEntryRow(softwareFeatureFields, {}, "feature-entry"));
+    });
+    addSpecButton?.addEventListener("click", () => {
+      document.getElementById("swSpecsList")?.append(createSoftwareEntryRow(softwareSpecFields, {}, "spec-entry"));
+    });
+  }
+
   function renderSoftwareTable() {
     if (!softwareTableBody) return;
     softwareTableBody.innerHTML = catalogData.map(item => `
@@ -700,8 +773,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById(`price${tier[0].toUpperCase()}${tier.slice(1)}Period`).value = value.period || "";
         document.getElementById(`price${tier[0].toUpperCase()}${tier.slice(1)}Note`).value = value.note || "";
       });
-      document.getElementById("swFeatures").value = JSON.stringify(item.features || [], null, 2);
-      document.getElementById("swSpecs").value = JSON.stringify(item.specs || [], null, 2);
+      renderSoftwareEntryRows("swFeaturesList", softwareFeatureFields, item.features, "feature-entry");
+      renderSoftwareEntryRows("swSpecsList", softwareSpecFields, item.specs, "spec-entry");
 
       const imgUrl = item.image || "assets/hero.png";
       if (swImageInput) swImageInput.value = imgUrl;
@@ -710,8 +783,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       titleEl.textContent = "Tambah Software Baru";
       softwareEditForm.reset();
       document.getElementById("swId").value = "";
-      document.getElementById("swFeatures").value = "[]";
-      document.getElementById("swSpecs").value = "[]";
+      renderSoftwareEntryRows("swFeaturesList", softwareFeatureFields, [], "feature-entry");
+      renderSoftwareEntryRows("swSpecsList", softwareSpecFields, [], "spec-entry");
       document.getElementById("swRating").value = "5";
       document.getElementById("swReviews").value = "0";
       document.getElementById("swAccent").value = "#3b82f6";
@@ -793,16 +866,17 @@ document.addEventListener("DOMContentLoaded", async () => {
           note: document.getElementById(`price${label}Note`).value.trim()
         };
       });
-      let features;
-      let specs;
-      try {
-        features = JSON.parse(document.getElementById("swFeatures").value || "[]");
-        specs = JSON.parse(document.getElementById("swSpecs").value || "[]");
-        if (!Array.isArray(features) || !Array.isArray(specs)) throw new Error("Nilai harus berupa daftar JSON.");
-      } catch (error) {
-        alert(`Format fitur/spesifikasi tidak valid: ${error.message}`);
+      const features = readSoftwareEntryRows("swFeaturesList");
+      const specs = readSoftwareEntryRows("swSpecsList");
+      if (features.some(feature => !feature.title || !feature.desc)) {
+        alert("Lengkapi nama dan penjelasan setiap fitur.");
         return;
       }
+      if (specs.some(spec => !spec.label || !spec.val)) {
+        alert("Lengkapi nama dan nilai setiap spesifikasi.");
+        return;
+      }
+      features.forEach(feature => { feature.icon = feature.icon || "fa-bolt"; });
 
       if (id) {
         const sw = catalogData.find(s => s.id === id);
