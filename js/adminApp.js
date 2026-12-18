@@ -109,7 +109,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   initTheme();
   populateSiteSettingsForm();
   renderSoftwareTable();
-  initSoftwareDetailEditors();
   renderTestimonialsAdmin();
   renderFaqsAdmin();
   setupEventListeners();
@@ -702,6 +701,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("swSpecsList")?.append(createSoftwareEntryRow(softwareSpecFields, {}, "spec-entry"));
     });
   }
+
+  initSoftwareDetailEditors();
 
   function renderSoftwareTable() {
     if (!softwareTableBody) return;
