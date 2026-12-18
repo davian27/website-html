@@ -164,8 +164,8 @@
           <i class="fa-solid fa-lock"></i>
         </div>
 
-        <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.35rem; color: var(--text-primary);">Login Panel Admin</h2>
-        <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1.75rem;">Masukkan kredensial akun admin Anda untuk mengelola konten website.</p>
+        <h2 id="adminLoginTitle" style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.35rem; color: var(--text-primary);">Login Panel Admin</h2>
+        <p id="adminLoginDescription" style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1.75rem;">Masukkan kredensial akun admin Anda untuk mengelola konten website.</p>
 
         <form id="adminLoginForm">
           <div id="loginErrorAlert" style="display: none; background: rgba(244,63,94,0.15); border: 1px solid var(--accent-rose); color: var(--accent-rose); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 1.25rem; text-align: left;">
@@ -197,6 +197,21 @@
           <button type="button" id="resetAdminPasswordBtn" class="btn-secondary" style="width: 100%; justify-content: center; margin-top: 0.75rem;">
             Kirim tautan reset password
           </button>
+        </form>
+
+        <form id="resetPasswordForm" style="display: none; text-align: left;" novalidate>
+          <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1rem;">Tautan pemulihan diterima. Buat password baru minimal 12 karakter.</p>
+          <div id="resetPasswordStatus" role="status" aria-live="polite" style="display: none; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 1rem;"></div>
+          <div class="editor-form-group">
+            <label class="editor-label" for="resetNewPassword">Password Baru</label>
+            <input type="password" id="resetNewPassword" class="editor-input" autocomplete="new-password" minlength="12" required>
+          </div>
+          <div class="editor-form-group">
+            <label class="editor-label" for="resetConfirmPassword">Konfirmasi Password Baru</label>
+            <input type="password" id="resetConfirmPassword" class="editor-input" autocomplete="new-password" minlength="12" required>
+          </div>
+          <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 0.85rem; font-size: 1rem;">Simpan Password Baru</button>
+          <button type="button" id="backToLoginBtn" class="btn-secondary" style="width: 100%; justify-content: center; margin-top: 0.75rem;">Kembali ke Login</button>
         </form>
 
         <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color);">

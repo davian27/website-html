@@ -6,14 +6,12 @@
 document.addEventListener("DOMContentLoaded", async () => {
   let passwordRecoveryMode = new URLSearchParams(window.location.search).get("passwordRecovery") === "true";
   const supabaseAuthClient = window.skSupabase?.getClient();
+  let applyPasswordRecoveryMode;
   if (supabaseAuthClient) {
     supabaseAuthClient.auth.onAuthStateChange(event => {
       if (event === "PASSWORD_RECOVERY") {
         passwordRecoveryMode = true;
-        const currentPasswordGroup = document.getElementById("currentPasswordGroup");
-        if (currentPasswordGroup) currentPasswordGroup.hidden = true;
-        const currentPasswordField = document.getElementById("changeCurrentPassword");
-        if (currentPasswordField) currentPasswordField.required = false;
+        applyPasswordRecoveryMode?.();
       }
     });
   }
@@ -53,16 +51,43 @@ document.addEventListener("DOMContentLoaded", async () => {
   const changeCurrentPassword = document.getElementById("changeCurrentPassword");
   const changeNewPassword = document.getElementById("changeNewPassword");
   const changeConfirmPassword = document.getElementById("changeConfirmPassword");
+  const resetPasswordForm = document.getElementById("resetPasswordForm");
+  const resetPasswordStatus = document.getElementById("resetPasswordStatus");
+  const resetNewPassword = document.getElementById("resetNewPassword");
+  const resetConfirmPassword = document.getElementById("resetConfirmPassword");
+  const backToLoginBtn = document.getElementById("backToLoginBtn");
+  const adminLoginTitle = document.getElementById("adminLoginTitle");
+  const adminLoginDescription = document.getElementById("adminLoginDescription");
 
   // DOM Elements - Navigation & Toast
   const adminTabBtns = document.querySelectorAll(".admin-tab-btn");
   const adminTabContents = document.querySelectorAll(".admin-tab-content");
   const toastNotification = document.getElementById("toastNotification");
   const resetDefaultsBtn = document.getElementById("resetDefaultsBtn");
-  if (passwordRecoveryMode) {
-    const currentPasswordGroup = document.getElementById("currentPasswordGroup");
-    if (currentPasswordGroup) currentPasswordGroup.hidden = true;
-    if (changeCurrentPassword) changeCurrentPassword.required = false;
+  function setPasswordRecoveryMode(enabled) {
+    passwordRecoveryMode = enabled;
+    if (adminLoginForm) adminLoginForm.style.display = enabled ? "none" : "";
+    if (resetPasswordForm) resetPasswordForm.style.display = enabled ? "flex" : "none";
+    if (adminLoginTitle) adminLoginTitle.textContent = enabled ? "Buat Password Baru" : "Login Panel Admin";
+    if (adminLoginDescription) {
+      adminLoginDescription.textContent = enabled
+        ? "Gunakan password baru untuk masuk kembali ke panel admin."
+        : "Masukkan kredensial akun admin Anda untuk mengelola konten website.";
+    }
+    if (enabled && adminLoginModal) {
+      adminLoginModal.classList.add("active");
+      adminLoginModal.style.setProperty("display", "flex", "important");
+      if (adminLogoutBtn) adminLogoutBtn.style.display = "none";
+    }
+    if (enabled && resetNewPassword) resetNewPassword.focus();
+  }
+  applyPasswordRecoveryMode = () => setPasswordRecoveryMode(true);
+  if (passwordRecoveryMode) setPasswordRecoveryMode(true);
+  if (backToLoginBtn) {
+    backToLoginBtn.addEventListener("click", () => {
+      setPasswordRecoveryMode(false);
+      window.history.replaceState({}, document.title, window.location.pathname);
+    });
   }
 
   // Forms
@@ -99,6 +124,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     localStorage.removeItem("sk_admin_authenticated");
     sessionStorage.removeItem("sk_admin_authenticated");
     localStorage.removeItem("sk_admin_creds");
+    if (passwordRecoveryMode) {
+      if (adminLoginModal) {
+        adminLoginModal.classList.add("active");
+        adminLoginModal.style.setProperty("display", "flex", "important");
+      }
+      if (adminLogoutBtn) adminLogoutBtn.style.display = "none";
+      return;
+    }
     let adminUser = null;
     try {
       adminUser = window.skSupabase ? await window.skSupabase.getAdminUser() : null;
@@ -142,6 +175,68 @@ document.addEventListener("DOMContentLoaded", async () => {
       } catch (error) {
         if (loginErrorAlert) loginErrorAlert.style.display = "block";
         if (loginErrorMsg) loginErrorMsg.textContent = error.message || "Email atau password salah, atau akun ini tidak memiliki akses admin.";
+      } finally {
+        if (submitButton) submitButton.disabled = false;
+      }
+    });
+  }
+
+  if (resetPasswordForm) {
+    resetPasswordForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const newPassword = resetNewPassword.value;
+      const confirmPassword = resetConfirmPassword.value;
+      const submitButton = resetPasswordForm.querySelector('button[type="submit"]');
+      if (resetPasswordStatus) {
+        resetPasswordStatus.style.display = "none";
+        resetPasswordStatus.textContent = "";
+      }
+      if (newPassword.length < 12) {
+        resetNewPassword.setCustomValidity("Password harus minimal 12 karakter.");
+        resetNewPassword.reportValidity();
+        resetNewPassword.addEventListener("input", () => resetNewPassword.setCustomValidity(""), { once: true });
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        resetConfirmPassword.setCustomValidity("Konfirmasi password belum sama.");
+        resetConfirmPassword.reportValidity();
+        resetConfirmPassword.addEventListener("input", () => resetConfirmPassword.setCustomValidity(""), { once: true });
+        return;
+      }
+
+      if (submitButton) submitButton.disabled = true;
+      try {
+        await window.skSupabase.updatePassword(newPassword);
+        try {
+          await window.skSupabase.signOut();
+        } catch (signOutError) {
+          console.warn("Password berhasil diperbarui, tetapi sesi recovery gagal ditutup:", signOutError);
+        }
+        resetPasswordForm.reset();
+        if (resetPasswordStatus) {
+          resetPasswordStatus.textContent = "Password berhasil diperbarui. Silakan login dengan password baru.";
+          resetPasswordStatus.style.cssText += "; display: block; color: #047857; background: #d1fae5; border: 1px solid #6ee7b7;";
+        }
+        setPasswordRecoveryMode(false);
+        window.history.replaceState({}, document.title, window.location.pathname);
+        if (loginErrorAlert && loginErrorMsg) {
+          loginErrorMsg.textContent = "Password berhasil diperbarui. Silakan login dengan password baru.";
+          loginErrorAlert.style.display = "block";
+          loginErrorAlert.style.color = "#047857";
+          loginErrorAlert.style.borderColor = "#6ee7b7";
+          loginErrorAlert.style.background = "#d1fae5";
+        }
+      } catch (error) {
+        if (resetPasswordStatus) {
+          const errorMessage = error.message || "Password gagal diperbarui.";
+          resetPasswordStatus.textContent = errorMessage.includes("Akses admin ditolak")
+            ? "Sesi reset tidak cocok dengan UID admin yang dikonfigurasi. Periksa SUPABASE_ADMIN_USER_ID di Vercel dan pastikan nilainya sama dengan UID admin di Supabase."
+            : `${errorMessage} Link reset mungkin sudah kedaluwarsa; minta tautan baru jika perlu.`;
+          resetPasswordStatus.style.display = "block";
+          resetPasswordStatus.style.color = "var(--accent-rose)";
+          resetPasswordStatus.style.background = "rgba(244,63,94,0.15)";
+          resetPasswordStatus.style.border = "1px solid var(--accent-rose)";
+        }
       } finally {
         if (submitButton) submitButton.disabled = false;
       }
