@@ -321,44 +321,9 @@ const defaultFaqs = [
   }
 ];
 
-const defaultHeroSlides = [
-  {
-    id: "slide-1",
-    image: "assets/hero.png",
-    caption: "POS Pro Suite - Software Kasir Multi-Cabang & Stok Realtime"
-  },
-  {
-    id: "slide-2",
-    image: "assets/hero_software_showcase_1786717703441.png",
-    caption: "Resto & Cafe Touch Master - Sistem Kasir Layar Sentuh & Dapur"
-  },
-  {
-    id: "slide-3",
-    image: "assets/hero.png",
-    caption: "Inventory ERP - Laporan Keuangan & Manajemen Stok Otomatis"
-  }
-];
-
 /* ===================================================
    Dynamic Getters & Setters (LocalStorage Integration)
    =================================================== */
-
-function getDynamicHeroSlides() {
-  const custom = localStorage.getItem("sk_hero_slides");
-  if (custom) {
-    try {
-      const parsed = JSON.parse(custom);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    } catch (e) {
-      return defaultHeroSlides;
-    }
-  }
-  return defaultHeroSlides;
-}
-
-function saveDynamicHeroSlides(slidesArray) {
-  localStorage.setItem("sk_hero_slides", JSON.stringify(slidesArray));
-}
 
 function getDynamicSiteConfig() {
   const custom = localStorage.getItem("sk_site_config");
@@ -461,7 +426,7 @@ function saveDynamicVisualTheme(theme) {
 
 const SITE_CONTENT_LOCAL_KEYS = [
   "sk_site_config", "sk_software_catalog", "sk_testimonials_list", "sk_faq_list",
-  "sk_hero_slides", "sk_custom_articles", "sk_page_copy", "sk_visual_theme"
+  "sk_custom_articles", "sk_page_copy", "sk_visual_theme"
 ];
 
 function createSiteContentSnapshot() {
@@ -505,7 +470,6 @@ function resetAllDataToDefault() {
   localStorage.removeItem("sk_software_catalog");
   localStorage.removeItem("sk_testimonials_list");
   localStorage.removeItem("sk_faq_list");
-  localStorage.removeItem("sk_hero_slides");
   localStorage.removeItem("sk_custom_articles");
   localStorage.removeItem("sk_page_copy");
   localStorage.removeItem("sk_visual_theme");

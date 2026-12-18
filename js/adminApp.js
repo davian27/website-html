@@ -30,7 +30,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   let catalogData = typeof getDynamicCatalog === "function" ? getDynamicCatalog() : [];
   let testimonialsData = typeof getDynamicTestimonials === "function" ? getDynamicTestimonials() : [];
   let faqsData = typeof getDynamicFaqs === "function" ? getDynamicFaqs() : [];
-  let heroSlidesData = typeof getDynamicHeroSlides === "function" ? getDynamicHeroSlides() : [];
   let pageCopyData = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
   let visualThemeData = typeof getDynamicVisualTheme === "function" ? getDynamicVisualTheme() : {};
   let articlesData = typeof getStoredArticles === "function" ? getStoredArticles() : [];
@@ -329,149 +328,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       } catch (error) {
         alert(error.message || "Password gagal diperbarui.");
       }
-    });
-  }
-
-  /* ==========================================
-     Kelola Hero Slideshow (Banner Slides)
-     ========================================== */
-  const triggerSlideFileUploadBtn = document.getElementById("triggerSlideFileUploadBtn");
-  const slideFileInput = document.getElementById("slideFileInput");
-  const slideImageInput = document.getElementById("slideImageInput");
-  const slidePreviewBox = document.getElementById("slidePreviewBox");
-  const slidePreviewImg = document.getElementById("slidePreviewImg");
-
-  if (triggerSlideFileUploadBtn && slideFileInput) {
-    triggerSlideFileUploadBtn.addEventListener("click", () => {
-      slideFileInput.click();
-    });
-
-    slideFileInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      handleImageFileUpload(file, (dataUrl) => {
-        if (slideImageInput) slideImageInput.value = dataUrl;
-        if (slidePreviewImg) slidePreviewImg.src = dataUrl;
-        if (slidePreviewBox) slidePreviewBox.style.display = "flex";
-        showToast("📸 Foto dari komputer berhasil dimuat!");
-      });
-    });
-  }
-
-  if (slideImageInput) {
-    slideImageInput.addEventListener("input", () => {
-      const val = slideImageInput.value.trim();
-      if (val && slidePreviewImg && slidePreviewBox) {
-        slidePreviewImg.src = val;
-        slidePreviewBox.style.display = "flex";
-      } else if (slidePreviewBox) {
-        slidePreviewBox.style.display = "none";
-      }
-    });
-  }
-
-  function handleImageFileUpload(file, callback) {
-    if (!file) return;
-    const allowedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
-    if (!allowedImageTypes.includes(file.type)) {
-      alert("File harus berupa gambar JPEG, PNG, WebP, atau AVIF.");
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      alert("Ukuran gambar maksimal 8 MB.");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        let width = img.width;
-        let height = img.height;
-        const maxDim = 1200;
-
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL("image/webp", 0.85);
-        callback(dataUrl);
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function renderAdminHeroSlides() {
-    const listEl = document.getElementById("adminHeroSlidesList");
-    if (!listEl) return;
-
-    if (heroSlidesData.length === 0) {
-      listEl.innerHTML = `<p style="font-size: 0.88rem; color: var(--text-muted);">Belum ada slide foto banner terpasang.</p>`;
-      return;
-    }
-
-    listEl.innerHTML = heroSlidesData.map((slide, index) => `
-      <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.85rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem;">
-        <div style="display: flex; align-items: center; gap: 1rem; flex-grow: 1; overflow: hidden;">
-          <img src="${escapeHtml(slide.image)}" alt="Thumb" style="width: 70px; height: 45px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color); flex-shrink: 0;" onerror="this.onerror=null; this.src='assets/hero.png';">
-          <div style="overflow: hidden;">
-            <strong style="color: var(--text-primary); font-size: 0.9rem; display: block;">Slide #${index + 1}: ${escapeHtml(slide.caption || 'Tanpa Caption')}</strong>
-            <span style="font-size: 0.78rem; color: var(--text-muted); word-break: break-all; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;">${escapeHtml((slide.image || "").substring(0, 80))}...</span>
-          </div>
-        </div>
-        <button class="btn-secondary delete-slide-btn" data-id="${escapeHtml(slide.id)}" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; border-color: var(--accent-rose); color: var(--accent-rose); flex-shrink: 0;">
-          <i class="fa-solid fa-trash"></i> Hapus
-        </button>
-      </div>
-    `).join("");
-
-    listEl.querySelectorAll(".delete-slide-btn").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        const id = btn.getAttribute("data-id");
-        if (confirm("Apakah Anda yakin ingin menghapus slide foto banner ini?")) {
-          heroSlidesData = heroSlidesData.filter(s => s.id !== id);
-          if (typeof saveDynamicHeroSlides === "function") saveDynamicHeroSlides(heroSlidesData);
-          renderAdminHeroSlides();
-          await notifyContentSaved("Foto slide banner berhasil dihapus!");
-        }
-      });
-    });
-  }
-
-  const addHeroSlideForm = document.getElementById("addHeroSlideForm");
-  if (addHeroSlideForm) {
-    addHeroSlideForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const imgVal = document.getElementById("slideImageInput").value.trim();
-      const captionVal = document.getElementById("slideCaptionInput").value.trim();
-
-      if (!imgVal) return;
-
-      const newSlide = {
-        id: "slide-" + Date.now(),
-        image: imgVal,
-        caption: captionVal
-      };
-
-      heroSlidesData.push(newSlide);
-      if (typeof saveDynamicHeroSlides === "function") saveDynamicHeroSlides(heroSlidesData);
-
-      addHeroSlideForm.reset();
-      if (slidePreviewBox) slidePreviewBox.style.display = "none";
-      renderAdminHeroSlides();
-      await notifyContentSaved("Slide foto banner baru berhasil ditambahkan!");
     });
   }
 
@@ -1216,7 +1072,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           }
           const allowedBackupKeys = new Set([
             "sk_site_config", "sk_software_catalog", "sk_testimonials_list", "sk_faq_list",
-            "sk_hero_slides", "sk_custom_articles", "sk_page_copy", "sk_visual_theme"
+            "sk_custom_articles", "sk_page_copy", "sk_visual_theme"
           ]);
           const backupEntries = Object.entries(backup.data);
           if (!backupEntries.length || backupEntries.some(([key, value]) => !allowedBackupKeys.has(key) || typeof value !== "string")) {
