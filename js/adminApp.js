@@ -28,6 +28,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // State Data & Credentials
   let siteConfigData = typeof getDynamicSiteConfig === "function" ? getDynamicSiteConfig() : {};
   let catalogData = typeof getDynamicCatalog === "function" ? getDynamicCatalog() : [];
+  let categoryData = typeof getDynamicCategories === "function" ? getDynamicCategories() : [];
   let testimonialsData = typeof getDynamicTestimonials === "function" ? getDynamicTestimonials() : [];
   let faqsData = typeof getDynamicFaqs === "function" ? getDynamicFaqs() : [];
   let pageCopyData = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
@@ -97,6 +98,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   const softwareModal = document.getElementById("softwareModal");
   const softwareModalCloseBtn = document.getElementById("softwareModalCloseBtn");
   const softwareEditForm = document.getElementById("softwareEditForm");
+  const softwareCategoryForm = document.getElementById("softwareCategoryForm");
+  const softwareCategoryName = document.getElementById("softwareCategoryName");
+  const softwareCategoryId = document.getElementById("softwareCategoryId");
 
   const testiForm = document.getElementById("testiForm");
   const testimonialsAdminList = document.getElementById("testimonialsAdminList");
@@ -108,6 +112,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   await checkAuthSession();
   initTheme();
   populateSiteSettingsForm();
+  initSoftwareCategoryAdmin();
   renderSoftwareTable();
   renderTestimonialsAdmin();
   renderFaqsAdmin();
@@ -640,6 +645,127 @@ document.addEventListener("DOMContentLoaded", async () => {
     { key: "val", label: "Nilai", placeholder: "Contoh: Windows 11" }
   ];
 
+  function getSoftwareCategoryName(categoryId) {
+    return categoryData.find(category => category.id === categoryId)?.name || categoryId || "Tanpa kategori";
+  }
+
+  function populateSoftwareCategoryOptions() {
+    const select = document.getElementById("swCategory");
+    if (!select) return;
+    const currentValue = select.value;
+    const categories = [...categoryData];
+    catalogData.forEach(item => {
+      if (item.category && !categories.some(category => category.id === item.category)) {
+        categories.push({ id: item.category, name: item.category });
+      }
+    });
+    const options = categories.map(category => {
+      const option = document.createElement("option");
+      option.value = category.id;
+      option.textContent = category.name;
+      return option;
+    });
+    if (!categories.length) {
+      const emptyOption = document.createElement("option");
+      emptyOption.value = "";
+      emptyOption.textContent = "Tambahkan kategori terlebih dahulu";
+      emptyOption.disabled = true;
+      emptyOption.selected = true;
+      options.unshift(emptyOption);
+    }
+    select.replaceChildren(...options);
+    if (categories.some(category => category.id === currentValue)) select.value = currentValue;
+    else if (categories.length) select.value = categories[0].id;
+  }
+
+  function renderSoftwareCategoriesAdmin() {
+    const list = document.getElementById("softwareCategoriesAdminList");
+    if (!list) return;
+    if (!categoryData.length) {
+      list.innerHTML = '<p class="software-category-empty">Belum ada kategori. Tambahkan kategori pertama di atas.</p>';
+      return;
+    }
+    list.innerHTML = categoryData.map(category => {
+      const usedCount = catalogData.filter(item => item.category === category.id).length;
+      return `
+        <div class="software-category-admin-row">
+          <div><strong>${escapeHtml(category.name)}</strong><span>${usedCount} software</span></div>
+          <div class="software-category-actions">
+            <button type="button" class="btn-secondary edit-software-category" data-id="${escapeHtml(category.id)}"><i class="fa-solid fa-pen"></i> Edit</button>
+            <button type="button" class="btn-secondary delete-software-category" data-id="${escapeHtml(category.id)}" ${usedCount ? "disabled title=\"Pindahkan software dari kategori ini sebelum menghapus\"" : ""}><i class="fa-solid fa-trash"></i> Hapus</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    list.querySelectorAll(".edit-software-category").forEach(button => {
+      button.addEventListener("click", () => {
+        const category = categoryData.find(item => item.id === button.dataset.id);
+        if (!category || !softwareCategoryForm) return;
+        softwareCategoryId.value = category.id;
+        softwareCategoryName.value = category.name;
+        document.getElementById("saveSoftwareCategoryBtn").innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan perubahan';
+        document.getElementById("cancelSoftwareCategoryEditBtn").hidden = false;
+        softwareCategoryName.focus();
+      });
+    });
+    list.querySelectorAll(".delete-software-category").forEach(button => {
+      button.addEventListener("click", async () => {
+        const category = categoryData.find(item => item.id === button.dataset.id);
+        if (!category || catalogData.some(item => item.category === category.id)) return;
+        if (!confirm(`Hapus kategori “${category.name}”?`)) return;
+        categoryData = categoryData.filter(item => item.id !== category.id);
+        saveDynamicCategories(categoryData);
+        renderSoftwareCategoriesAdmin();
+        populateSoftwareCategoryOptions();
+        await notifyContentSaved("Kategori berhasil dihapus.");
+      });
+    });
+  }
+
+  function resetSoftwareCategoryForm() {
+    softwareCategoryForm?.reset();
+    if (softwareCategoryId) softwareCategoryId.value = "";
+    const saveButton = document.getElementById("saveSoftwareCategoryBtn");
+    if (saveButton) saveButton.innerHTML = '<i class="fa-solid fa-plus"></i> Tambah kategori';
+    const cancelButton = document.getElementById("cancelSoftwareCategoryEditBtn");
+    if (cancelButton) cancelButton.hidden = true;
+  }
+
+  function initSoftwareCategoryAdmin() {
+    renderSoftwareCategoriesAdmin();
+    populateSoftwareCategoryOptions();
+    const cancelButton = document.getElementById("cancelSoftwareCategoryEditBtn");
+    cancelButton?.addEventListener("click", resetSoftwareCategoryForm);
+    softwareCategoryForm?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const name = softwareCategoryName.value.trim();
+      const editId = softwareCategoryId.value;
+      if (!name) return;
+      if (categoryData.some(category => category.id !== editId && category.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+        alert("Nama kategori tersebut sudah digunakan.");
+        return;
+      }
+
+      if (editId) {
+        categoryData = categoryData.map(category => category.id === editId ? { ...category, name } : category);
+      } else {
+        const baseId = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `kategori-${Date.now()}`;
+        let id = baseId;
+        let suffix = 2;
+        while (categoryData.some(category => category.id === id)) id = `${baseId}-${suffix++}`;
+        categoryData.push({ id, name });
+      }
+
+      saveDynamicCategories(categoryData);
+      resetSoftwareCategoryForm();
+      renderSoftwareCategoriesAdmin();
+      populateSoftwareCategoryOptions();
+      renderSoftwareTable();
+      await notifyContentSaved(editId ? "Nama kategori berhasil diperbarui." : "Kategori baru berhasil ditambahkan.");
+    });
+  }
+
   function createSoftwareEntryRow(fields, entry, rowClass) {
     const row = document.createElement("div");
     row.className = `software-entry-row ${rowClass}`;
@@ -706,6 +832,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function renderSoftwareTable() {
     if (!softwareTableBody) return;
+    renderSoftwareCategoriesAdmin();
+    populateSoftwareCategoryOptions();
     softwareTableBody.innerHTML = catalogData.map(item => `
       <tr>
         <td>
@@ -715,7 +843,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             </div>
             <div>
               <strong style="display: block; color: var(--text-primary);">${escapeHtml(item.title)}</strong>
-              <span style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">${escapeHtml(item.category)}</span>
+              <span style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">${escapeHtml(getSoftwareCategoryName(item.category))}</span>
             </div>
           </div>
         </td>
@@ -1146,7 +1274,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           }
           const allowedBackupKeys = new Set([
             "sk_site_config", "sk_software_catalog", "sk_testimonials_list", "sk_faq_list",
-            "sk_custom_articles", "sk_page_copy", "sk_visual_theme"
+            "sk_software_categories", "sk_custom_articles", "sk_page_copy", "sk_visual_theme"
           ]);
           const backupEntries = Object.entries(backup.data);
           if (!backupEntries.length || backupEntries.some(([key, value]) => !allowedBackupKeys.has(key) || typeof value !== "string")) {

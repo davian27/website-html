@@ -134,26 +134,7 @@
         </div>
 
         <!-- Category Filter Pills -->
-        <div class="filter-categories">
-          <button class="filter-btn active" data-category="all">
-            <i class="fa-solid fa-border-all"></i> <span data-site-copy="filterAll">Semua Software</span>
-          </button>
-          <button class="filter-btn" data-category="pos">
-            <i class="fa-solid fa-calculator"></i> <span data-site-copy="filterPos">Kasir & POS</span>
-          </button>
-          <button class="filter-btn" data-category="resto">
-            <i class="fa-solid fa-utensils"></i> <span data-site-copy="filterResto">Resto & Cafe</span>
-          </button>
-          <button class="filter-btn" data-category="inventory">
-            <i class="fa-solid fa-boxes-packing"></i> <span data-site-copy="filterInventory">Inventaris & ERP</span>
-          </button>
-          <button class="filter-btn" data-category="health">
-            <i class="fa-solid fa-kit-medical"></i> <span data-site-copy="filterHealth">Apotek & Klinik</span>
-          </button>
-          <button class="filter-btn" data-category="service">
-            <i class="fa-solid fa-wrench"></i> <span data-site-copy="filterService">Jasa & Service</span>
-          </button>
-        </div>
+        <div id="softwareCategoryFilters" class="filter-categories"></div>
       </div>
 
       <!-- Dynamic Product Grid -->
@@ -444,8 +425,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/runtimeConfig.js"></script>
   <script src="js/supabaseClient.js?v=5.0"></script>
-  <script src="js/softwareData.js?v=6.0"></script>
-  <script src="js/app.js?v=5.0"></script>
+  <script src="js/softwareData.js?v=7.0"></script>
+  <script src="js/app.js?v=6.0"></script>
 
   <!-- Vercel Analytics -->
   <script>

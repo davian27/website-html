@@ -490,6 +490,21 @@
       <!-- TAB 2: KATALOG SOFTWARE -->
       <div id="tabCatalogManage" class="admin-tab-content" style="display: none;">
         <div class="admin-card">
+          <h2 class="card-title" style="margin-bottom: 0.5rem;"><i class="fa-solid fa-tags"></i> Kelola Kategori Software</h2>
+          <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">Tambahkan atau ubah kategori yang tampil sebagai filter di halaman katalog. Kategori yang masih digunakan software tidak bisa dihapus.</p>
+          <form id="softwareCategoryForm" class="software-category-form">
+            <input type="hidden" id="softwareCategoryId">
+            <div class="editor-form-group">
+              <label class="editor-label" for="softwareCategoryName">Nama kategori</label>
+              <input id="softwareCategoryName" class="editor-input" type="text" maxlength="60" required placeholder="Contoh: Pendidikan & Pelatihan">
+            </div>
+            <button type="submit" id="saveSoftwareCategoryBtn" class="btn-primary"><i class="fa-solid fa-plus"></i> Tambah kategori</button>
+            <button type="button" id="cancelSoftwareCategoryEditBtn" class="btn-secondary" hidden>Batal edit</button>
+          </form>
+          <div id="softwareCategoriesAdminList" class="software-categories-admin-list"></div>
+        </div>
+
+        <div class="admin-card">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
             <h2 style="font-size: 1.2rem; font-weight: 700; color: var(--accent-blue);">
               <i class="fa-solid fa-layer-group"></i> Daftar Software Dalam Katalog
@@ -627,12 +642,7 @@
             </div>
             <div class="editor-form-group">
               <label class="editor-label">Kategori</label>
-              <select id="swCategory" class="editor-select">
-                <option value="pos">Kasir & POS</option>
-                <option value="resto">Resto & Cafe</option>
-                <option value="inventory">Inventaris & ERP</option>
-                <option value="health">Apotek & Klinik</option>
-                <option value="service">Jasa & Service</option>
+              <select id="swCategory" class="editor-select" required>
               </select>
             </div>
           </div>
@@ -736,9 +746,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/runtimeConfig.js"></script>
   <script src="js/supabaseClient.js?v=5.0"></script>
-  <script src="js/softwareData.js?v=6.0"></script>
+  <script src="js/softwareData.js?v=7.0"></script>
   <script src="js/articleData.js?v=3.0"></script>
-  <script src="js/adminApp.js?v=14.0"></script>
+  <script src="js/adminApp.js?v=15.0"></script>
 
   <!-- Vercel Analytics -->
   <script>

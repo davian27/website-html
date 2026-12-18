@@ -19,13 +19,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Fetch Dynamic Data
   const currentSiteConfig = typeof getDynamicSiteConfig === "function" ? getDynamicSiteConfig() : siteConfig;
   const currentCatalog = typeof getDynamicCatalog === "function" ? getDynamicCatalog() : softwareCatalog;
+  const currentCategories = typeof getDynamicCategories === "function" ? getDynamicCategories() : [];
   const currentTestimonials = typeof getDynamicTestimonials === "function" ? getDynamicTestimonials() : [];
   const currentFaqs = typeof getDynamicFaqs === "function" ? getDynamicFaqs() : [];
   const currentPageCopy = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
 
   // DOM Elements
   const productsGrid = document.getElementById("productsGrid");
-  const filterButtons = document.querySelectorAll(".filter-btn");
+  let filterButtons = document.querySelectorAll(".filter-btn");
   const searchInput = document.getElementById("searchInput");
   const searchClearBtn = document.getElementById("searchClearBtn");
   const themeToggleBtn = document.getElementById("themeToggleBtn");
@@ -70,11 +71,43 @@ document.addEventListener("DOMContentLoaded", async () => {
     return "assets/hero.png";
   }
 
+  function renderCategoryFilters() {
+    const container = document.getElementById("softwareCategoryFilters");
+    if (!container) return;
+    const categoryIcons = {
+      pos: "fa-calculator",
+      resto: "fa-utensils",
+      inventory: "fa-boxes-packing",
+      health: "fa-kit-medical",
+      service: "fa-wrench"
+    };
+    const copyKeys = {
+      pos: "filterPos",
+      resto: "filterResto",
+      inventory: "filterInventory",
+      health: "filterHealth",
+      service: "filterService"
+    };
+    const allLabel = typeof currentPageCopy.filterAll === "string" ? currentPageCopy.filterAll : "Semua Software";
+    container.innerHTML = `
+      <button class="filter-btn active" data-category="all">
+        <i class="fa-solid fa-border-all" aria-hidden="true"></i> <span>${escapeHtml(allLabel)}</span>
+      </button>
+      ${currentCategories.map(category => {
+        const label = typeof currentPageCopy[copyKeys[category.id]] === "string" ? currentPageCopy[copyKeys[category.id]] : category.name;
+        const icon = categoryIcons[category.id] || "fa-tag";
+        return `<button class="filter-btn" data-category="${escapeHtml(category.id)}"><i class="fa-solid ${icon}" aria-hidden="true"></i> <span>${escapeHtml(label)}</span></button>`;
+      }).join("")}
+    `;
+    filterButtons = container.querySelectorAll(".filter-btn");
+  }
+
   // Initialize App
   initTheme();
   applyManagedPageCopy();
   applyManagedVisualTheme();
   renderDynamicHeroAndSiteConfig();
+  renderCategoryFilters();
   renderGuarantees();
   renderProducts();
   renderTestimonials();

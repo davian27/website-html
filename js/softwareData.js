@@ -374,6 +374,30 @@ function saveDynamicCatalog(catalogArray) {
   localStorage.setItem("sk_software_catalog", JSON.stringify(catalogArray));
 }
 
+const defaultSoftwareCategories = [
+  { id: "pos", name: "Kasir & POS" },
+  { id: "resto", name: "Resto & Cafe" },
+  { id: "inventory", name: "Inventaris & ERP" },
+  { id: "health", name: "Apotek & Klinik" },
+  { id: "service", name: "Jasa & Service" }
+];
+
+function getDynamicCategories() {
+  const custom = localStorage.getItem("sk_software_categories");
+  if (custom === null) return defaultSoftwareCategories.map(category => ({ ...category }));
+  try {
+    const parsed = JSON.parse(custom);
+    if (!Array.isArray(parsed)) return defaultSoftwareCategories.map(category => ({ ...category }));
+    return parsed.filter(category => category && typeof category.id === "string" && typeof category.name === "string");
+  } catch (error) {
+    return defaultSoftwareCategories.map(category => ({ ...category }));
+  }
+}
+
+function saveDynamicCategories(categories) {
+  localStorage.setItem("sk_software_categories", JSON.stringify(categories));
+}
+
 function getDynamicTestimonials() {
   const custom = localStorage.getItem("sk_testimonials_list");
   if (custom) {
@@ -425,7 +449,7 @@ function saveDynamicVisualTheme(theme) {
 }
 
 const SITE_CONTENT_LOCAL_KEYS = [
-  "sk_site_config", "sk_software_catalog", "sk_testimonials_list", "sk_faq_list",
+  "sk_site_config", "sk_software_catalog", "sk_software_categories", "sk_testimonials_list", "sk_faq_list",
   "sk_custom_articles", "sk_page_copy", "sk_visual_theme"
 ];
 
@@ -468,6 +492,7 @@ async function saveSiteContentToCloud() {
 function resetAllDataToDefault() {
   localStorage.removeItem("sk_site_config");
   localStorage.removeItem("sk_software_catalog");
+  localStorage.removeItem("sk_software_categories");
   localStorage.removeItem("sk_testimonials_list");
   localStorage.removeItem("sk_faq_list");
   localStorage.removeItem("sk_custom_articles");

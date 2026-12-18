@@ -899,6 +899,76 @@ button, input, select {
   height: fit-content;
 }
 
+.software-category-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.software-category-form .editor-form-group {
+  margin-bottom: 0;
+}
+
+.software-category-form [hidden] {
+  display: none;
+}
+
+.software-categories-admin-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.software-category-admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.software-category-admin-row > div:first-child {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.software-category-admin-row strong {
+  overflow-wrap: anywhere;
+}
+
+.software-category-admin-row span,
+.software-category-empty {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.software-category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.software-category-actions button {
+  padding: 0.45rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.software-category-actions .delete-software-category {
+  border-color: var(--accent-rose);
+  color: var(--accent-rose);
+}
+
+.software-category-actions .delete-software-category:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .modal-backdrop.active .modal-card {
   transform: scale(1);
 }
@@ -1698,6 +1768,15 @@ html, body {
 
 /* Tablet & Mobile Breakpoints (max-width: 868px) */
 @media (max-width: 868px) {
+  .software-category-form {
+    grid-template-columns: 1fr;
+  }
+
+  .software-category-admin-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .software-editor-modal {
     width: 100%;
     min-width: 0;
