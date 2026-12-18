@@ -44,6 +44,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const loginErrorAlert = document.getElementById("loginErrorAlert");
   const loginErrorMsg = document.getElementById("loginErrorMsg");
   const adminLogoutBtn = document.getElementById("adminLogoutBtn");
+  const adminArticlesTabBtn = document.getElementById("adminArticlesTabBtn");
 
   // DOM Elements - Change Password Form
   const changePasswordForm = document.getElementById("changePasswordForm");
@@ -145,6 +146,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         adminLoginModal.style.setProperty("display", "none", "important");
       }
       if (adminLogoutBtn) adminLogoutBtn.style.display = "inline-flex";
+      if (adminArticlesTabBtn) adminArticlesTabBtn.style.display = "inline-flex";
       if (changeAdminUsername) changeAdminUsername.value = adminUser.email || "";
     } else {
       if (adminLoginModal) {
@@ -152,6 +154,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         adminLoginModal.style.setProperty("display", "flex", "important");
       }
       if (adminLogoutBtn) adminLogoutBtn.style.display = "none";
+      if (adminArticlesTabBtn) adminArticlesTabBtn.style.display = "none";
     }
   }
 
@@ -170,6 +173,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           adminLoginModal.style.setProperty("display", "none", "important");
         }
         if (adminLogoutBtn) adminLogoutBtn.style.display = "inline-flex";
+        if (adminArticlesTabBtn) adminArticlesTabBtn.style.display = "inline-flex";
         if (changeAdminUsername) changeAdminUsername.value = email;
         showToast("Login admin berhasil.");
       } catch (error) {
@@ -288,6 +292,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         adminLoginModal.style.setProperty("display", "flex", "important");
       }
       adminLogoutBtn.style.display = "none";
+      if (adminArticlesTabBtn) adminArticlesTabBtn.style.display = "none";
       showToast("Anda telah keluar dari Panel Admin.");
     });
   }
@@ -655,6 +660,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const cancelBtn = document.getElementById("cancelArticleEditBtn");
     if (!form || !list) return;
 
+    async function requireArticleAdminSession() {
+      const adminUser = window.skSupabase ? await window.skSupabase.getAdminUser() : null;
+      if (!adminUser) throw new Error("Login admin diperlukan untuk mengelola artikel.");
+    }
+
     function render() {
       articlesData = getStoredArticles();
       list.replaceChildren();
@@ -687,6 +697,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         remove.style.marginLeft = ".5rem";
         remove.textContent = "Hapus / Pulihkan default";
         remove.addEventListener("click", async () => {
+          try {
+            await requireArticleAdminSession();
+          } catch (error) {
+            alert(error.message);
+            return;
+          }
           if (!confirm("Hapus artikel tambahan atau pulihkan artikel bawaan ke isi awal?")) return;
           deleteStoredArticle(article.id);
           render();
@@ -706,6 +722,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (cancelBtn) cancelBtn.addEventListener("click", resetForm);
     form.addEventListener("submit", async e => {
       e.preventDefault();
+      try {
+        await requireArticleAdminSession();
+      } catch (error) {
+        alert(error.message);
+        return;
+      }
       const id = document.getElementById("adminArticleId").value;
       saveStoredArticle({
         title: document.getElementById("adminArticleTitle").value.trim(),

@@ -34,6 +34,35 @@ document.addEventListener("DOMContentLoaded", async () => {
   const viewWriterSection = document.getElementById("viewWriterSection");
   const openWriterBtn = document.getElementById("openWriterBtn");
   const cancelWriterBtn = document.getElementById("cancelWriterBtn");
+  const adminArticleLink = document.getElementById("adminArticleLink");
+  const supabaseAuthClient = window.skSupabase?.getClient();
+  let isArticleAdmin = false;
+
+  async function refreshArticleAdminAccess() {
+    try {
+      isArticleAdmin = Boolean(window.skSupabase && await window.skSupabase.getAdminUser());
+    } catch (error) {
+      isArticleAdmin = false;
+      console.warn("Gagal memeriksa akses admin artikel:", error);
+    }
+    if (adminArticleLink) adminArticleLink.style.display = isArticleAdmin ? "inline-flex" : "none";
+    if (viewWriterSection && !isArticleAdmin) viewWriterSection.style.display = "none";
+    return isArticleAdmin;
+  }
+
+  refreshArticleAdminAccess();
+  if (supabaseAuthClient) {
+    supabaseAuthClient.auth.onAuthStateChange(event => {
+      if (event === "SIGNED_OUT") {
+        isArticleAdmin = false;
+        if (adminArticleLink) adminArticleLink.style.display = "none";
+        if (viewWriterSection) viewWriterSection.style.display = "none";
+        if (viewBlogSection) viewBlogSection.style.display = "block";
+      } else if (["SIGNED_IN", "TOKEN_REFRESHED", "PASSWORD_RECOVERY", "USER_UPDATED"].includes(event)) {
+        window.setTimeout(refreshArticleAdminAccess, 0);
+      }
+    });
+  }
   
   // Form Elements
   const articleForm = document.getElementById("articleForm");
@@ -251,8 +280,13 @@ document.addEventListener("DOMContentLoaded", async () => {
      Article Form Submit Handler
      ========================================== */
   if (articleForm) {
-    articleForm.addEventListener("submit", (e) => {
+    articleForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+
+      if (!await refreshArticleAdminAccess()) {
+        alert("Login admin diperlukan untuk menulis artikel.");
+        return;
+      }
 
       const title = inputTitle.value.trim();
       const category = inputCategory.value;
@@ -285,6 +319,7 @@ document.addEventListener("DOMContentLoaded", async () => {
      ========================================== */
   function switchView(viewName) {
     if (viewName === "writer") {
+      if (!isArticleAdmin) return;
       viewBlogSection.style.display = "none";
       viewWriterSection.style.display = "block";
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -295,7 +330,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  if (openWriterBtn) openWriterBtn.addEventListener("click", () => switchView("writer"));
+  if (openWriterBtn) openWriterBtn.addEventListener("click", async () => {
+    if (await refreshArticleAdminAccess()) switchView("writer");
+  });
   if (cancelWriterBtn) cancelWriterBtn.addEventListener("click", () => switchView("blog"));
 
   /* ==========================================
