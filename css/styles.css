@@ -1603,6 +1603,14 @@ button, input, select {
   font-size: 0.95rem;
 }
 
+.software-entry-row textarea.editor-input {
+  min-height: 5.25rem;
+  line-height: 1.5;
+  resize: vertical;
+  overflow-y: hidden;
+  white-space: pre-wrap;
+}
+
 .software-entry-remove,
 .software-entry-add {
   display: inline-flex;

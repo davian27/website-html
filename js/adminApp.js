@@ -637,12 +637,12 @@ document.addEventListener("DOMContentLoaded", async () => {
      ========================================== */
   const softwareFeatureFields = [
     { key: "title", label: "Nama fitur", placeholder: "Contoh: Manajemen stok" },
-    { key: "desc", label: "Penjelasan", placeholder: "Jelaskan fungsi fitur" },
+    { key: "desc", label: "Penjelasan", placeholder: "Jelaskan fungsi fitur", multiline: true },
     { key: "icon", label: "Ikon", placeholder: "fa-boxes-stacked" }
   ];
   const softwareSpecFields = [
     { key: "label", label: "Nama spesifikasi", placeholder: "Contoh: Sistem Operasi" },
-    { key: "val", label: "Nilai", placeholder: "Contoh: Windows 11" }
+    { key: "val", label: "Nilai", placeholder: "Contoh: Windows 11", multiline: true }
   ];
 
   function getSoftwareCategoryName(categoryId) {
@@ -771,13 +771,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     row.className = `software-entry-row ${rowClass}`;
 
     fields.forEach(field => {
-      const input = document.createElement("input");
-      input.type = "text";
+      const input = document.createElement(field.multiline ? "textarea" : "input");
+      if (field.multiline) input.rows = 2;
+      else input.type = "text";
       input.className = "editor-input";
       input.dataset.entryField = field.key;
       input.setAttribute("aria-label", field.label);
       input.placeholder = field.placeholder;
       input.value = typeof entry?.[field.key] === "string" ? entry[field.key] : "";
+      if (field.multiline) {
+        const resizeToContent = () => {
+          input.style.height = "auto";
+          input.style.height = `${input.scrollHeight}px`;
+        };
+        input.addEventListener("input", resizeToContent);
+        requestAnimationFrame(resizeToContent);
+      }
       row.append(input);
     });
 
@@ -927,6 +936,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (swImagePreview) swImagePreview.src = "assets/hero.png";
     }
     softwareModal.classList.add("active");
+    softwareModal.querySelectorAll(".software-entry-row textarea").forEach(textarea => {
+      textarea.style.height = "auto";
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    });
   }
 
   const swImageFileEl = document.getElementById("swImageFile");
