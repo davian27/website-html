@@ -315,7 +315,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           minimumFractionDigits: decimalPlaces,
           maximumFractionDigits: decimalPlaces
         });
-        const duration = 1600;
+        const duration = 2000;
         const startTime = performance.now();
         element.textContent = `${prefix}${formatter.format(0)}${suffix}`;
 

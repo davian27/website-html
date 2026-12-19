@@ -16,165 +16,295 @@
   <link rel="stylesheet" href="css/styles.css">
 
   <style>
+    .admin-page {
+      --admin-surface: var(--bg-card);
+      --admin-surface-raised: var(--bg-secondary);
+      --admin-line: var(--border-color);
+      --admin-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
+      --admin-blue-soft: rgba(59, 130, 246, 0.14);
+      --admin-drawer-scrim: rgba(3, 7, 18, 0.62);
+      --admin-danger-soft: rgba(244, 63, 94, 0.12);
+    }
+    html[data-theme="light"] .admin-page {
+      --admin-surface: #fff;
+      --admin-surface-raised: #f8fafc;
+      --admin-line: #e2e8f0;
+      --admin-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+      --admin-blue-soft: #eff6ff;
+      --admin-drawer-scrim: rgba(15, 23, 42, 0.42);
+      --admin-danger-soft: #fff1f2;
+    }
+    .admin-page .navbar { padding: 0.8rem clamp(1rem, 3vw, 2.5rem); }
+    .admin-page .nav-container { max-width: 1720px; gap: 1rem; }
+    .admin-brand-group { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+    .admin-brand-group .brand-logo { flex: 0 0 auto; }
+    .sidebar-toggle-btn {
+      width: 42px;
+      height: 42px;
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border: 1px solid var(--admin-line);
+      border-radius: 12px;
+      color: var(--text-primary);
+      background: var(--admin-surface-raised);
+      cursor: pointer;
+      transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+    }
+    .sidebar-toggle-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+    .sidebar-toggle-btn:focus-visible,
+    .admin-tab-btn:focus-visible,
+    .btn-delete-slide:focus-visible { outline: 3px solid rgba(59,130,246,.45); outline-offset: 2px; }
+    .admin-page .nav-actions { gap: 0.6rem; }
     .admin-container {
-      max-width: 1600px;
-      margin: 0 auto;
-      padding: 1.5rem 2rem 2.5rem;
+      max-width: 1720px;
       width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 2.75rem;
     }
     .admin-workspace {
       display: grid;
       grid-template-columns: 260px minmax(0, 1fr);
-      gap: 1.5rem;
+      gap: 1.35rem;
       align-items: start;
+      transition: grid-template-columns 240ms ease;
     }
     .admin-sidebar {
       position: sticky;
-      top: 1.25rem;
-      padding: 1rem;
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      background: var(--bg-card);
+      top: 6.25rem;
       min-width: 0;
+      padding: 1rem;
+      border: 1px solid var(--admin-line);
+      border-radius: 16px;
+      background: var(--admin-surface);
+      box-shadow: var(--admin-shadow);
+      overflow: hidden;
+      transition: width 240ms ease, padding 240ms ease, transform 240ms ease;
     }
     .admin-sidebar-heading {
-      padding: 0.5rem 0.65rem 1rem;
-      margin-bottom: 0.5rem;
-      border-bottom: 1px solid var(--border-color);
+      padding: 0.5rem 0.6rem 1rem;
+      margin-bottom: 0.55rem;
+      border-bottom: 1px solid var(--admin-line);
+      white-space: nowrap;
     }
     .admin-sidebar-heading strong {
-      display: block;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
       color: var(--text-primary);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
-    .admin-sidebar-heading span {
+    .admin-sidebar-heading strong i { color: var(--accent-blue); }
+    .admin-sidebar-heading > span {
       display: block;
-      margin-top: 0.25rem;
+      margin-top: 0.3rem;
       color: var(--text-muted);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
     }
     .admin-main-panel { min-width: 0; }
     .admin-header-banner {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      padding: 1.5rem 2rem;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 2rem;
-      backdrop-filter: blur(12px);
-    }
-    .admin-tabs-nav {
-      display: grid;
-      gap: 0.4rem;
-    }
-    .admin-tab-btn {
-      width: 100%;
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-secondary);
-      padding: 0.8rem 0.75rem;
-      border-radius: var(--radius-md);
-      font-weight: 600;
-      font-size: 0.86rem;
-      cursor: pointer;
-      display: flex;
-      text-align: left;
-      line-height: 1.35;
-      gap: 0.7rem;
-      transition: var(--transition-fast);
-    }
-    .admin-tab-btn i { width: 1.1rem; text-align: center; flex: 0 0 auto; }
-    .admin-tab-btn:hover {
-      color: var(--text-primary);
-      background: var(--bg-secondary);
-    }
-    .admin-tab-btn.active {
-      background: rgba(59,130,246,0.14);
-      color: var(--accent-blue);
-      border-color: var(--accent-blue);
-      box-shadow: inset 3px 0 0 var(--accent-blue);
-    }
-    .admin-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      padding: 2rem;
-      margin-bottom: 2rem;
-      backdrop-filter: blur(12px);
-    }
-    .admin-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+      justify-content: space-between;
       gap: 1.5rem;
+      margin-bottom: 1.35rem;
+      padding: 1.45rem 1.65rem;
+      border: 1px solid var(--admin-line);
+      border-radius: 16px;
+      background: var(--admin-surface);
+      box-shadow: var(--admin-shadow);
     }
-    .admin-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.25rem;
+    .admin-header-copy { min-width: 0; }
+    .admin-header-copy p { margin-top: 0.4rem; }
+    .admin-header-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.85rem;
+      flex: 0 0 auto;
     }
-    .admin-table {
+    .admin-reset-btn { border-color: var(--accent-rose); color: var(--accent-rose); }
+    .admin-sync-status {
+      max-width: 220px;
+      padding: 0.45rem 0.65rem;
+      border: 1px solid var(--admin-line);
+      border-radius: 999px;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      text-align: right;
+    }
+    .admin-tabs-nav { display: grid; gap: 0.35rem; }
+    .admin-tab-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
       width: 100%;
-      border-collapse: collapse;
-      margin-top: 1rem;
-    }
-    .admin-table th, .admin-table td {
-      padding: 0.9rem 1rem;
+      padding: 0.78rem 0.72rem;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      line-height: 1.35;
       text-align: left;
-      border-bottom: 1px solid var(--border-color);
-      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
     }
-    .admin-table th {
-      background: var(--bg-secondary);
-      color: var(--text-muted);
+    .admin-tab-btn i { width: 1.15rem; flex: 0 0 auto; text-align: center; }
+    .admin-tab-btn:hover { background: var(--admin-surface-raised); color: var(--text-primary); }
+    .admin-tab-btn.active {
+      border-color: rgba(59,130,246,.18);
+      background: var(--admin-blue-soft);
+      color: #1d4ed8;
+      box-shadow: inset 3px 0 0 #3b82f6;
+    }
+    html[data-theme="dark"] .admin-tab-btn.active { color: #93c5fd; }
+    .admin-card {
+      margin-bottom: 1.25rem;
+      padding: clamp(1.2rem, 2vw, 1.75rem);
+      border: 1px solid var(--admin-line);
+      border-radius: 16px;
+      background: var(--admin-surface);
+      box-shadow: var(--admin-shadow);
+      backdrop-filter: none;
+    }
+    .admin-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .admin-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+    .admin-table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
+    .admin-table th, .admin-table td { padding: 0.9rem 1rem; border-bottom: 1px solid var(--admin-line); font-size: 0.9rem; text-align: left; }
+    .admin-table th { background: var(--admin-surface-raised); color: var(--text-muted); font-weight: 700; }
+    .hero-slides-card { background: var(--admin-surface); border-color: var(--admin-line); }
+    .hero-slides-heading { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.5rem; color: var(--text-primary); font-size: 1.15rem; }
+    .hero-slides-heading i { color: var(--accent-blue); }
+    .hero-slides-description { margin: 0 0 1.25rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.6; }
+    .hero-upload-row { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .hero-upload-field { flex: 1 1 280px; min-width: 0; }
+    .hero-file-input { min-height: 48px; padding: 0.55rem; }
+    .hero-file-input::file-selector-button {
+      margin-right: 0.8rem;
+      padding: 0.55rem 0.8rem;
+      border: 1px solid var(--admin-line);
+      border-radius: 9px;
+      background: var(--admin-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .hero-upload-btn { flex: 0 0 auto; padding: 0.78rem 1.2rem; white-space: nowrap; }
+    .hero-upload-progress { margin-bottom: 1rem; color: var(--accent-blue); }
+    .hero-slides-list-section { padding-top: 1.25rem; border-top: 1px solid var(--admin-line); }
+    .hero-slides-list-label { display: block; margin-bottom: 0.75rem; font-weight: 700; }
+    .hero-slides-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 1rem; }
+    .hero-slide-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      min-width: 0;
+      padding: 0.75rem;
+      border: 1px solid var(--admin-line);
+      border-radius: 13px;
+      background: var(--admin-surface-raised);
+    }
+    .hero-slide-preview { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 9px; background: #0b0f19; }
+    .hero-slide-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .hero-slide-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .hero-slide-meta > span:first-child { color: var(--text-primary); font-size: 0.8rem; font-weight: 700; }
+    .hero-slide-default { color: var(--text-muted); font-size: 0.75rem; }
+    .btn-delete-slide {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.65rem;
+      border: 1px solid rgba(244,63,94,.42);
+      border-radius: 9px;
+      background: var(--admin-danger-soft);
+      color: #be123c;
+      font-size: 0.75rem;
       font-weight: 700;
+      cursor: pointer;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
     }
+    html[data-theme="dark"] .btn-delete-slide { color: #fda4af; }
+    .btn-delete-slide:hover { border-color: #e11d48; background: #e11d48; color: #fff; }
+    .admin-sidebar-backdrop { display: none; }
     .toast-msg {
       position: fixed;
       bottom: 2rem;
       left: 50%;
-      transform: translateX(-50%) translateY(100px);
-      background: #10b981;
-      color: #fff;
+      z-index: 2000;
       padding: 0.85rem 1.75rem;
       border-radius: var(--radius-full);
+      background: #10b981;
+      color: #fff;
       font-weight: 600;
-      box-shadow: 0 10px 25px rgba(16,185,129,0.4);
-      z-index: 2000;
+      box-shadow: 0 10px 25px rgba(16,185,129,.4);
       opacity: 0;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: translateX(-50%) translateY(100px);
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
     }
-    .toast-msg.show {
-      transform: translateX(-50%) translateY(0);
-      opacity: 1;
+    .toast-msg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (min-width: 901px) {
+      .admin-page.admin-sidebar-collapsed .admin-workspace { grid-template-columns: 72px minmax(0, 1fr); }
+      .admin-page.admin-sidebar-collapsed .admin-sidebar { padding-inline: 0.65rem; }
+      .admin-page.admin-sidebar-collapsed .admin-sidebar-heading { padding-inline: 0; text-align: center; }
+      .admin-page.admin-sidebar-collapsed .admin-sidebar-heading strong { justify-content: center; }
+      .admin-page.admin-sidebar-collapsed .admin-sidebar-title,
+      .admin-page.admin-sidebar-collapsed .admin-sidebar-heading > span,
+      .admin-page.admin-sidebar-collapsed .admin-nav-label { display: none; }
+      .admin-page.admin-sidebar-collapsed .admin-tab-btn { justify-content: center; width: 48px; height: 48px; margin-inline: auto; padding: 0; }
+      .admin-page.admin-sidebar-collapsed .admin-tab-btn.active { box-shadow: inset 0 0 0 2px #3b82f6; }
+      .admin-page.admin-sidebar-collapsed .admin-tab-btn i { width: auto; font-size: 1rem; }
     }
     @media (max-width: 900px) {
-      .admin-workspace { grid-template-columns: 210px minmax(0, 1fr); gap: 1rem; }
-      .admin-container { padding: 1rem; }
-      .admin-card { padding: 1.35rem; }
-    }
-    @media (max-width: 760px) {
-      .admin-workspace { grid-template-columns: minmax(0, 1fr); }
-      .admin-sidebar { position: static; padding: 0.75rem; }
-      .admin-sidebar-heading { padding: 0.4rem 0.5rem 0.75rem; }
-      .admin-tabs-nav {
-        display: flex;
-        overflow-x: auto;
-        gap: 0.4rem;
-        padding: 0.2rem 0.1rem 0.35rem;
-        scrollbar-width: thin;
+      .admin-page .navbar { padding: 0.65rem 1rem; }
+      .admin-page .nav-container { max-width: none; flex-wrap: wrap; gap: 0.65rem; }
+      .admin-page .nav-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+      .admin-page .nav-actions .btn-secondary { padding: 0.6rem 0.75rem; }
+      .admin-container { padding: 0.85rem 1rem 2rem; }
+      .admin-workspace { display: block; }
+      .admin-sidebar {
+        position: fixed;
+        z-index: 221;
+        top: var(--admin-mobile-top, 112px);
+        bottom: 0;
+        left: 0;
+        width: min(86vw, 310px);
+        max-height: calc(100vh - var(--admin-mobile-top, 112px));
+        max-height: calc(100dvh - var(--admin-mobile-top, 112px));
+        overflow-y: auto;
+        border-radius: 0 16px 0 0;
+        transform: translateX(-105%);
       }
-      .admin-tab-btn { width: auto; min-width: max-content; white-space: nowrap; }
-      .admin-tab-btn.active { box-shadow: inset 0 -3px 0 var(--accent-blue); }
-      .admin-header-banner { align-items: flex-start; flex-direction: column; padding: 1.25rem; }
+      .admin-page.admin-drawer-open .admin-sidebar { transform: translateX(0); }
+      .admin-sidebar-backdrop:not([hidden]) {
+        position: fixed;
+        z-index: 220;
+        inset: var(--admin-mobile-top, 112px) 0 0;
+        display: block;
+        width: 100%;
+        border: 0;
+        background: var(--admin-drawer-scrim);
+      }
+      .admin-page.admin-drawer-open { overflow: hidden; }
+      .admin-sidebar-heading { padding: 0.45rem 0.6rem 0.9rem; }
+      .admin-header-banner { flex-direction: column; gap: 1.1rem; padding: 1.2rem; }
+      .admin-header-actions { width: 100%; margin-left: 0; align-items: flex-start; flex-direction: column; gap: 0.55rem; }
+      .admin-sync-status { max-width: 100%; text-align: left; }
       .admin-grid-2, .admin-grid-3 { grid-template-columns: 1fr; }
-      .admin-card { padding: 1.25rem; }
+      .admin-card { padding: 1.15rem; }
       .admin-table { display: block; overflow-x: auto; white-space: nowrap; }
+      .hero-upload-row { align-items: stretch; }
+      .hero-upload-btn { width: 100%; justify-content: center; }
+      .hero-slides-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .admin-workspace, .admin-sidebar, .admin-tab-btn, .btn-delete-slide { transition-duration: 0.01ms; }
     }
   </style>
 </head>
-<body>
+<body class="admin-page">
 
   <!-- Ambient Glow Effects -->
   <div class="bg-ambient"></div>
@@ -186,10 +316,15 @@
     <!-- Admin Header Navbar -->
     <header class="navbar">
       <div class="nav-container">
-        <a href="/" class="brand-logo">
-          <div class="brand-icon" style="background: linear-gradient(135deg, #f59e0b, #ef4444);"><i class="fa-solid fa-sliders"></i></div>
-          <div class="brand-text">Panel<span>Admin</span></div>
-        </a>
+        <div class="admin-brand-group">
+          <button id="sidebarToggleBtn" class="sidebar-toggle-btn" type="button" aria-label="Perkecil sidebar" aria-controls="adminSidebar" aria-expanded="true" title="Perkecil sidebar">
+            <i id="sidebarToggleIcon" class="fa-solid fa-angles-left" aria-hidden="true"></i>
+          </button>
+          <a href="/" class="brand-logo">
+            <div class="brand-icon" style="background: linear-gradient(135deg, #f59e0b, #ef4444);"><i class="fa-solid fa-sliders"></i></div>
+            <div class="brand-text">Panel<span>Admin</span></div>
+          </a>
+        </div>
 
         <div class="nav-actions">
           <a href="/" class="btn-secondary" style="font-size: 0.85rem;">
@@ -204,6 +339,8 @@
         </div>
       </div>
     </header>
+
+    <button id="adminSidebarBackdrop" class="admin-sidebar-backdrop" type="button" aria-label="Tutup menu" tabindex="-1" hidden></button>
 
     <!-- Fullscreen Admin Login Modal -->
     <div id="adminLoginModal" class="modal-backdrop active" style="z-index: 9999; backdrop-filter: blur(25px); background: rgba(11, 15, 25, 0.92);">
@@ -275,52 +412,54 @@
     <!-- Main Admin Workspace -->
     <main class="admin-container">
       <div class="admin-workspace">
-        <aside class="admin-sidebar" aria-label="Navigasi panel admin">
+        <aside id="adminSidebar" class="admin-sidebar" aria-label="Navigasi panel admin">
           <div class="admin-sidebar-heading">
-            <strong><i class="fa-solid fa-layer-group" style="color: var(--accent-blue); margin-right: .35rem;"></i> Menu Pengelolaan</strong>
+            <strong><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span class="admin-sidebar-title">Menu Pengelolaan</span></strong>
             <span>Pilih bagian yang ingin dikelola</span>
           </div>
           <!-- Navigation Tabs -->
           <nav class="admin-tabs-nav" aria-label="Menu admin">
-            <button class="admin-tab-btn active" data-tab="tabSiteSettings">
-              <i class="fa-solid fa-sliders"></i> Info Toko & Hero Section
+            <button class="admin-tab-btn active" data-tab="tabSiteSettings" title="Info Toko & Hero Section">
+              <i class="fa-solid fa-sliders" aria-hidden="true"></i><span class="admin-nav-label">Info Toko & Hero Section</span>
             </button>
-            <button class="admin-tab-btn" data-tab="tabCatalogManage">
-              <i class="fa-solid fa-boxes-stacked"></i> Kelola Katalog Software
+            <button class="admin-tab-btn" data-tab="tabCatalogManage" title="Kelola Katalog Software">
+              <i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i><span class="admin-nav-label">Kelola Katalog Software</span>
             </button>
-            <button class="admin-tab-btn" data-tab="tabTestimonialsManage">
-              <i class="fa-solid fa-star"></i> Testimoni Klien
+            <button class="admin-tab-btn" data-tab="tabTestimonialsManage" title="Testimoni Klien">
+              <i class="fa-solid fa-star" aria-hidden="true"></i><span class="admin-nav-label">Testimoni Klien</span>
             </button>
-            <button class="admin-tab-btn" data-tab="tabFaqManage">
-              <i class="fa-solid fa-circle-question"></i> FAQ & Tanya Jawab
+            <button class="admin-tab-btn" data-tab="tabFaqManage" title="FAQ & Tanya Jawab">
+              <i class="fa-solid fa-circle-question" aria-hidden="true"></i><span class="admin-nav-label">FAQ & Tanya Jawab</span>
             </button>
-            <button class="admin-tab-btn" data-tab="tabPageContent">
-              <i class="fa-solid fa-pen-to-square"></i> Teks & Tampilan
+            <button class="admin-tab-btn" data-tab="tabPageContent" title="Teks & Tampilan">
+              <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span class="admin-nav-label">Teks & Tampilan</span>
             </button>
-            <button id="adminArticlesTabBtn" class="admin-tab-btn" data-tab="tabArticlesManage" style="display: none;">
-              <i class="fa-solid fa-newspaper"></i> Artikel
+            <button id="adminArticlesTabBtn" class="admin-tab-btn" data-tab="tabArticlesManage" title="Artikel" style="display: none;">
+              <i class="fa-solid fa-newspaper" aria-hidden="true"></i><span class="admin-nav-label">Artikel</span>
             </button>
           </nav>
         </aside>
 
         <section class="admin-main-panel">
-      <div class="admin-header-banner">
-        <div>
-          <span style="color: var(--accent-amber); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1px;">
-            <i class="fa-solid fa-user-shield"></i> Pengelola Konten Landing Page
-          </span>
-          <h1 style="font-size: 1.6rem; font-weight: 800; margin-top: 0.2rem; color: var(--text-primary);">
-            Manajemen Konten & Software
-          </h1>
-          <p style="font-size: 0.88rem; color: var(--text-secondary);">
-            Ubah isi Teks Hero, Nomor WA CS, Tambah/Edit Software Katalog, FAQ, dan Testimoni secara langsung.
-          </p>
-        </div>
-        <button id="resetDefaultsBtn" class="btn-secondary" style="border-color: var(--accent-rose); color: var(--accent-rose);">
-          <i class="fa-solid fa-rotate"></i> Reset Konten ke Awal
-        </button>
-        <span id="contentSyncStatus" role="status" style="font-size:.85rem;color:var(--text-secondary);">Memuat konten...</span>
-      </div>
+          <div class="admin-header-banner">
+            <div class="admin-header-copy">
+              <span style="color: var(--accent-amber); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1px;">
+                <i class="fa-solid fa-user-shield"></i> Pengelola Konten Landing Page
+              </span>
+              <h1 style="font-size: 1.6rem; font-weight: 800; margin-top: 0.2rem; color: var(--text-primary);">
+                Manajemen Konten & Software
+              </h1>
+              <p style="font-size: 0.88rem; color: var(--text-secondary);">
+                Ubah isi Teks Hero, Nomor WA CS, Tambah/Edit Software Katalog, FAQ, dan Testimoni secara langsung.
+              </p>
+            </div>
+            <div class="admin-header-actions">
+              <button id="resetDefaultsBtn" class="btn-secondary admin-reset-btn">
+                <i class="fa-solid fa-rotate"></i> Reset Konten ke Awal
+              </button>
+              <span id="contentSyncStatus" class="admin-sync-status" role="status">Memuat konten...</span>
+            </div>
+          </div>
 
       <!-- TAB 1: SITE SETTINGS & HERO -->
       <div id="tabSiteSettings" class="admin-tab-content active">
@@ -345,32 +484,32 @@
         </div>
 
         <!-- Form Upload & Kelola Slide Foto Hero ke Cloud -->
-        <div class="admin-card" style="margin-bottom: 1.5rem; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(15, 23, 42, 0.6);">
-          <h2 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--accent-amber); display: flex; align-items: center; gap: 0.5rem;">
+        <div class="admin-card hero-slides-card">
+          <h2 class="hero-slides-heading">
             <i class="fa-solid fa-images"></i> Kelola Slide Foto Hero Cloud (Image Slider)
           </h2>
-          <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+          <p class="hero-slides-description">
             Unggah satu atau beberapa foto untuk ditampilkan sebagai <strong>Image Slider Otomatis</strong> di halaman depan. Jika mengunggah lebih dari 1 foto, slideshow akan berganti secara otomatis.
           </p>
 
           <form id="heroUploadForm">
-            <div style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.5rem;">
-              <div style="flex: 1; min-width: 250px;">
-                <label class="editor-label">Pilih File Foto Slide Baru</label>
-                <input type="file" id="heroFileInput" class="editor-input" accept="image/jpeg,image/png,image/webp,image/avif" required>
+            <div class="hero-upload-row">
+              <div class="hero-upload-field">
+                <label class="editor-label" for="heroFileInput">Pilih File Foto Slide Baru</label>
+                <input type="file" id="heroFileInput" class="editor-input hero-file-input" accept="image/jpeg,image/png,image/webp,image/avif" required>
               </div>
-              <button type="submit" id="heroUploadBtn" class="btn-primary" style="padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #f59e0b, #d97706); border: none; white-space: nowrap;">
+              <button type="submit" id="heroUploadBtn" class="btn-primary hero-upload-btn">
                 <i class="fa-solid fa-plus"></i> Unggah Slide Baru
               </button>
             </div>
-            <div id="heroUploadProgress" style="display: none; margin-bottom: 1rem; font-size: 0.85rem; color: var(--accent-amber);">
+            <div id="heroUploadProgress" class="hero-upload-progress" style="display: none; margin-bottom: 1rem; font-size: 0.85rem;">
               <i class="fa-solid fa-spinner fa-spin"></i> Mengompres & mengunggah slide ke Supabase Cloud...
             </div>
           </form>
 
-          <div style="border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
-            <label class="editor-label" style="margin-bottom: 0.75rem; display: block; font-weight: 700;">Daftar Slide Foto Terpasang</label>
-            <div id="heroSlidesAdminList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem;">
+          <div class="hero-slides-list-section">
+            <label class="editor-label hero-slides-list-label">Daftar Slide Foto Terpasang</label>
+            <div id="heroSlidesAdminList" class="hero-slides-grid">
               <!-- Rendered via JS -->
             </div>
           </div>
@@ -807,7 +946,7 @@
   <script src="js/supabaseClient.js?v=5.0"></script>
   <script src="js/softwareData.js?v=7.0"></script>
   <script src="js/articleData.js?v=3.0"></script>
-  <script src="js/adminApp.js?v=15.0"></script>
+  <script src="js/adminApp.js?v=16.0"></script>
 
   <!-- Vercel Analytics -->
   <script>

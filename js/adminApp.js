@@ -4,6 +4,8 @@
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
+  initAdminSidebar();
+
   let passwordRecoveryMode = new URLSearchParams(window.location.search).get("passwordRecovery") === "true";
   const supabaseAuthClient = window.skSupabase?.getClient();
   let applyPasswordRecoveryMode;
@@ -81,6 +83,86 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (adminLogoutBtn) adminLogoutBtn.style.display = "none";
     }
     if (enabled && resetNewPassword) resetNewPassword.focus();
+  }
+
+  function initAdminSidebar() {
+    const toggle = document.getElementById("sidebarToggleBtn");
+    const toggleIcon = document.getElementById("sidebarToggleIcon");
+    const sidebar = document.getElementById("adminSidebar");
+    const backdrop = document.getElementById("adminSidebarBackdrop");
+    const header = document.querySelector(".admin-page .navbar");
+    if (!toggle || !sidebar || !backdrop) return;
+
+    const mobileQuery = window.matchMedia("(max-width: 900px)");
+    let collapsed = false;
+    let drawerOpen = false;
+    try {
+      collapsed = localStorage.getItem("sk_admin_sidebar_collapsed") === "true";
+    } catch (error) {
+      console.warn("Preferensi sidebar tidak dapat dibaca:", error);
+    }
+
+    const updateMobileTop = () => {
+      if (header) {
+        document.documentElement.style.setProperty("--admin-mobile-top", `${Math.ceil(header.getBoundingClientRect().height)}px`);
+      }
+    };
+
+    const renderState = () => {
+      const isMobile = mobileQuery.matches;
+      document.body.classList.toggle("admin-sidebar-collapsed", !isMobile && collapsed);
+      document.body.classList.toggle("admin-drawer-open", isMobile && drawerOpen);
+      backdrop.hidden = !isMobile || !drawerOpen;
+      toggle.setAttribute("aria-expanded", String(isMobile ? drawerOpen : !collapsed));
+      const label = isMobile
+        ? (drawerOpen ? "Tutup menu" : "Buka menu")
+        : (collapsed ? "Perbesar sidebar" : "Perkecil sidebar");
+      toggle.setAttribute("aria-label", label);
+      toggle.title = label;
+      if (toggleIcon) {
+        const icon = isMobile
+          ? (drawerOpen ? "fa-xmark" : "fa-bars")
+          : (collapsed ? "fa-angles-right" : "fa-angles-left");
+        toggleIcon.className = `fa-solid ${icon}`;
+      }
+      updateMobileTop();
+    };
+
+    const closeDrawer = () => {
+      if (!drawerOpen) return;
+      drawerOpen = false;
+      renderState();
+      toggle.focus();
+    };
+
+    toggle.addEventListener("click", () => {
+      if (mobileQuery.matches) {
+        drawerOpen = !drawerOpen;
+      } else {
+        collapsed = !collapsed;
+        try {
+          localStorage.setItem("sk_admin_sidebar_collapsed", String(collapsed));
+        } catch (error) {
+          console.warn("Preferensi sidebar tidak dapat disimpan:", error);
+        }
+      }
+      renderState();
+    });
+    backdrop.addEventListener("click", closeDrawer);
+    document.querySelectorAll("#adminSidebar .admin-tab-btn").forEach(button => {
+      button.addEventListener("click", closeDrawer);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeDrawer();
+    });
+    const onBreakpointChange = () => {
+      drawerOpen = false;
+      renderState();
+    };
+    if (mobileQuery.addEventListener) mobileQuery.addEventListener("change", onBreakpointChange);
+    else mobileQuery.addListener(onBreakpointChange);
+    window.addEventListener("resize", updateMobileTop, { passive: true });
+    renderState();
   }
   applyPasswordRecoveryMode = () => setPasswordRecoveryMode(true);
   if (passwordRecoveryMode) setPasswordRecoveryMode(true);
@@ -1321,17 +1403,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         heroSlidesAdminList.innerHTML = slides.map((slide, idx) => `
-          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; position: relative;">
-            <div style="width: 100%; height: 120px; border-radius: 6px; overflow: hidden; background: #000;">
-              <img src="${slide.url}" alt="${slide.name}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.onerror=null; this.src='assets/hero.png?v=2';">
+          <div class="hero-slide-card">
+            <div class="hero-slide-preview">
+              <img src="${slide.url}" alt="${slide.name}" onerror="this.onerror=null; this.src='assets/hero.png?v=2';">
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-primary);">Slide ${idx + 1}</span>
+            <div class="hero-slide-meta">
+              <span>Slide ${idx + 1}</span>
               ${slide.name && slide.name !== "hero.png" ? `
-                <button type="button" class="btn-delete-slide" data-name="${slide.name}" style="background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; cursor: pointer;">
-                  <i class="fa-solid fa-trash"></i> Hapus
+                <button type="button" class="btn-delete-slide" data-name="${slide.name}">
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i> Hapus
                 </button>
-              ` : `<span style="font-size: 0.75rem; color: var(--text-muted);">Default</span>`}
+              ` : `<span class="hero-slide-default">Default</span>`}
             </div>
           </div>
         `).join('');
