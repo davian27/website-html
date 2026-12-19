@@ -720,7 +720,36 @@ document.addEventListener("DOMContentLoaded", async () => {
   const softwareFeatureFields = [
     { key: "title", label: "Nama fitur", placeholder: "Contoh: Manajemen stok" },
     { key: "desc", label: "Penjelasan", placeholder: "Jelaskan fungsi fitur", multiline: true },
-    { key: "icon", label: "Ikon", placeholder: "fa-boxes-stacked" }
+    {
+      key: "icon",
+      label: "Ikon",
+      options: [
+        { value: "fa-bolt", label: "Kilat" },
+        { value: "fa-boxes-stacked", label: "Manajemen stok" },
+        { value: "fa-barcode", label: "Barcode" },
+        { value: "fa-chart-line", label: "Laporan" },
+        { value: "fa-tags", label: "Harga & diskon" },
+        { value: "fa-receipt", label: "Transaksi" },
+        { value: "fa-cash-register", label: "Kasir" },
+        { value: "fa-cart-shopping", label: "Penjualan" },
+        { value: "fa-file-invoice", label: "Invoice" },
+        { value: "fa-mobile-screen-button", label: "Ponsel" },
+        { value: "fa-cloud", label: "Cloud" },
+        { value: "fa-database", label: "Database" },
+        { value: "fa-shield-halved", label: "Keamanan" },
+        { value: "fa-headset", label: "Dukungan" },
+        { value: "fa-print", label: "Printer" },
+        { value: "fa-users", label: "Pengguna" },
+        { value: "fa-truck", label: "Pengiriman" },
+        { value: "fa-calendar-days", label: "Jadwal" },
+        { value: "fa-key", label: "Lisensi" },
+        { value: "fa-credit-card", label: "Pembayaran" },
+        { value: "fa-pills", label: "Apotek" },
+        { value: "fa-utensils", label: "Restoran" },
+        { value: "fa-screwdriver-wrench", label: "Servis" },
+        { value: "fa-circle-check", label: "Umum" }
+      ]
+    }
   ];
   const softwareSpecFields = [
     { key: "label", label: "Nama spesifikasi", placeholder: "Contoh: Sistem Operasi" },
@@ -853,14 +882,29 @@ document.addEventListener("DOMContentLoaded", async () => {
     row.className = `software-entry-row ${rowClass}`;
 
     fields.forEach(field => {
-      const input = document.createElement(field.multiline ? "textarea" : "input");
+      const input = document.createElement(field.options ? "select" : field.multiline ? "textarea" : "input");
       if (field.multiline) input.rows = 2;
-      else input.type = "text";
-      input.className = "editor-input";
+      else if (!field.options) input.type = "text";
+      input.className = field.options ? "editor-input editor-select" : "editor-input";
       input.dataset.entryField = field.key;
       input.setAttribute("aria-label", field.label);
-      input.placeholder = field.placeholder;
-      input.value = typeof entry?.[field.key] === "string" ? entry[field.key] : "";
+      const currentValue = typeof entry?.[field.key] === "string" ? entry[field.key] : "";
+      if (field.options) {
+        const options = [...field.options];
+        if (currentValue && !options.some(option => option.value === currentValue)) {
+          options.unshift({ value: currentValue, label: `Ikon saat ini (${currentValue})` });
+        }
+        options.forEach(optionData => {
+          const option = document.createElement("option");
+          option.value = optionData.value;
+          option.textContent = `${optionData.label} — ${optionData.value}`;
+          input.append(option);
+        });
+        input.value = currentValue || options[0]?.value || "";
+      } else {
+        input.placeholder = field.placeholder || "";
+        input.value = currentValue;
+      }
       if (field.multiline) {
         const resizeToContent = () => {
           input.style.height = "auto";
