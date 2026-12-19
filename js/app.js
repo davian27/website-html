@@ -207,6 +207,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (statUsers) statUsers.textContent = cfg.statUsers;
     if (statLicense) statLicense.textContent = cfg.statLicense;
     if (statRating) statRating.textContent = cfg.statRating;
+    initStatCountUp();
 
     // Render Hero Slideshow from Supabase Cloud / Cache
     if (window.skSupabase && typeof window.skSupabase.getHeroSlides === "function") {
@@ -285,6 +286,63 @@ document.addEventListener("DOMContentLoaded", async () => {
         startAutoPlay();
       }).catch(err => console.warn("Hero slides load error:", err));
     }
+  }
+
+  function initStatCountUp() {
+    const statElements = ["statUsers", "statLicense", "statRating"]
+      .map(id => document.getElementById(id))
+      .filter(Boolean);
+    if (!statElements.length) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const animateStats = () => {
+      statElements.forEach(element => {
+        const finalText = element.textContent.trim();
+        const match = finalText.match(/^([^\d]*)(\d[\d,]*(?:\.\d+)?)(.*)$/);
+        if (!match || prefersReducedMotion) return;
+
+        const [, prefix, numericText, suffix] = match;
+        const usesDotGrouping = /^\d{1,3}(?:\.\d{3})+$/.test(numericText);
+        const normalizedNumber = usesDotGrouping
+          ? numericText.replace(/\./g, "")
+          : numericText.replace(/,/g, "");
+        const target = Number(normalizedNumber);
+        if (!Number.isFinite(target) || target <= 0) return;
+
+        const decimalPlaces = usesDotGrouping ? 0 : (numericText.split(".")[1] || "").length;
+        const formatter = new Intl.NumberFormat(usesDotGrouping ? "id-ID" : "en-US", {
+          useGrouping: numericText.includes(",") || usesDotGrouping,
+          minimumFractionDigits: decimalPlaces,
+          maximumFractionDigits: decimalPlaces
+        });
+        const duration = 1600;
+        const startTime = performance.now();
+        element.textContent = `${prefix}${formatter.format(0)}${suffix}`;
+
+        const update = now => {
+          const progress = Math.min((now - startTime) / duration, 1);
+          const easedProgress = 1 - Math.pow(1 - progress, 3);
+          const currentValue = progress === 1 ? target : target * easedProgress;
+          element.textContent = `${prefix}${formatter.format(currentValue)}${suffix}`;
+          if (progress < 1) requestAnimationFrame(update);
+          else element.textContent = finalText;
+        };
+        requestAnimationFrame(update);
+      });
+    };
+
+    const statsContainer = document.querySelector(".hero-stats");
+    if (!("IntersectionObserver" in window) || !statsContainer) {
+      animateStats();
+      return;
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      animateStats();
+    }, { threshold: 0.25 });
+    observer.observe(statsContainer);
   }
 
   /* ==========================================
