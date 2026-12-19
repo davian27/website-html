@@ -74,7 +74,11 @@
 html {
   scroll-behavior: smooth;
   font-size: 16px;
+  color-scheme: dark;
 }
+
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
 
 body {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
@@ -83,6 +87,27 @@ body {
   line-height: 1.6;
   overflow-x: hidden;
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Prevent saved theme from animating across the first rendered frame. */
+html.no-transition,
+html.no-transition *,
+html.no-transition *::before,
+html.no-transition *::after {
+  transition: none !important;
+}
+
+/* First visit: keep static hero fallback hidden until the app has rendered it. */
+html.cms-pending #hero .hero-content,
+html.cms-pending #hero .hero-preview-container,
+html.hero-image-pending #hero .hero-preview-container {
+  opacity: 0;
+  visibility: hidden;
+}
+
+#hero .hero-content,
+#hero .hero-preview-container {
+  transition: opacity 220ms ease;
 }
 
 a {

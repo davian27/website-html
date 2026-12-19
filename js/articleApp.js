@@ -3,16 +3,11 @@
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
-  if (typeof loadSiteContentFromCloud === "function") {
-    await Promise.race([
-      loadSiteContentFromCloud(),
-      new Promise(resolve => setTimeout(resolve, 5000))
-    ]);
-  }
+  if (typeof loadSiteContentFromCloud === "function") loadSiteContentFromCloud();
   let currentCategory = "all";
   let searchQuery = "";
   let currentArticles = [];
-  const currentPageCopy = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
+  let currentPageCopy = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -69,6 +64,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   initTheme();
   loadArticles();
   setupEventListeners();
+  window.addEventListener("site-content-updated", () => {
+    currentPageCopy = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
+    document.querySelectorAll("[data-site-copy]").forEach(el => {
+      const value = currentPageCopy[el.dataset.siteCopy];
+      if (typeof value === "string") el.textContent = value;
+    });
+    document.querySelectorAll("[data-site-placeholder]").forEach(el => {
+      const value = currentPageCopy[el.dataset.sitePlaceholder];
+      if (typeof value === "string") el.placeholder = value;
+    });
+    loadArticles();
+  });
 
   /* ==========================================
      Theme Controller

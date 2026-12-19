@@ -4,11 +4,12 @@
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
+  // Render from the synchronously-applied local cache first; refresh cloud data in the background.
   if (typeof loadSiteContentFromCloud === "function") {
-    await Promise.race([
-      loadSiteContentFromCloud(),
-      new Promise(resolve => setTimeout(resolve, 5000))
-    ]);
+    const cloudRefresh = loadSiteContentFromCloud();
+    if (!window.SK_HAS_CACHED_SITE_CONTENT) {
+      await Promise.race([cloudRefresh, new Promise(resolve => setTimeout(resolve, 5000))]);
+    }
   }
 
   // Application State
@@ -17,12 +18,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   let activeSoftware = null;
 
   // Fetch Dynamic Data
-  const currentSiteConfig = typeof getDynamicSiteConfig === "function" ? getDynamicSiteConfig() : siteConfig;
-  const currentCatalog = typeof getDynamicCatalog === "function" ? getDynamicCatalog() : softwareCatalog;
-  const currentCategories = typeof getDynamicCategories === "function" ? getDynamicCategories() : [];
-  const currentTestimonials = typeof getDynamicTestimonials === "function" ? getDynamicTestimonials() : [];
-  const currentFaqs = typeof getDynamicFaqs === "function" ? getDynamicFaqs() : [];
-  const currentPageCopy = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
+  let currentSiteConfig = typeof getDynamicSiteConfig === "function" ? getDynamicSiteConfig() : siteConfig;
+  let currentCatalog = typeof getDynamicCatalog === "function" ? getDynamicCatalog() : softwareCatalog;
+  let currentCategories = typeof getDynamicCategories === "function" ? getDynamicCategories() : [];
+  let currentTestimonials = typeof getDynamicTestimonials === "function" ? getDynamicTestimonials() : [];
+  let currentFaqs = typeof getDynamicFaqs === "function" ? getDynamicFaqs() : [];
+  let currentPageCopy = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
 
   // DOM Elements
   const productsGrid = document.getElementById("productsGrid");
@@ -100,6 +101,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       }).join("")}
     `;
     filterButtons = container.querySelectorAll(".filter-btn");
+    const selectedFilter = Array.from(filterButtons).find(button => button.dataset.category === currentCategory);
+    if (selectedFilter) {
+      filterButtons.forEach(button => button.classList.toggle("active", button === selectedFilter));
+    } else {
+      currentCategory = "all";
+    }
   }
 
   // Initialize App
@@ -113,12 +120,39 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderTestimonials();
   renderFaqs();
   setupEventListeners();
+  revealInitialContent();
+  window.addEventListener("site-content-updated", refreshRenderedContent);
+
+  function refreshRenderedContent() {
+    currentSiteConfig = typeof getDynamicSiteConfig === "function" ? getDynamicSiteConfig() : siteConfig;
+    currentCatalog = typeof getDynamicCatalog === "function" ? getDynamicCatalog() : softwareCatalog;
+    currentCategories = typeof getDynamicCategories === "function" ? getDynamicCategories() : [];
+    currentTestimonials = typeof getDynamicTestimonials === "function" ? getDynamicTestimonials() : [];
+    currentFaqs = typeof getDynamicFaqs === "function" ? getDynamicFaqs() : [];
+    currentPageCopy = typeof getDynamicPageCopy === "function" ? getDynamicPageCopy() : {};
+    applyManagedPageCopy();
+    applyManagedVisualTheme();
+    renderDynamicHeroAndSiteConfig(false, false);
+    renderCategoryFilters();
+    renderGuarantees();
+    renderProducts();
+    renderTestimonials();
+    renderFaqs();
+  }
+
+  function revealInitialContent() {
+    const root = document.documentElement;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      root.classList.remove("no-transition");
+      requestAnimationFrame(() => root.classList.remove("cms-pending"));
+    }));
+  }
 
   /* ==========================================
      Theme Controller
      ========================================== */
   function initTheme() {
-    const savedTheme = localStorage.getItem("sk_theme") || "dark";
+    const savedTheme = document.documentElement.getAttribute("data-theme") || localStorage.getItem("sk_theme") || "dark";
     document.documentElement.setAttribute("data-theme", savedTheme);
     updateThemeIcon(savedTheme);
   }
@@ -169,7 +203,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   /* ==========================================
      Render Dynamic Hero & Site Config
      ========================================== */
-  function renderDynamicHeroAndSiteConfig() {
+  function renderDynamicHeroAndSiteConfig(renderSlides = true, animateStats = true) {
     const cfg = currentSiteConfig;
 
     // Update Store Name & WhatsApp links
@@ -207,16 +241,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (statUsers) statUsers.textContent = cfg.statUsers;
     if (statLicense) statLicense.textContent = cfg.statLicense;
     if (statRating) statRating.textContent = cfg.statRating;
-    initStatCountUp();
+    if (animateStats) initStatCountUp();
 
     // Render Hero Slideshow from Supabase Cloud / Cache
-    if (window.skSupabase && typeof window.skSupabase.getHeroSlides === "function") {
+    const heroCard = document.getElementById("heroImageCard");
+    const cachedSlides = window.skSupabase?.getCachedHeroSlides?.();
+    if (heroCard && cachedSlides?.length && heroCard.querySelector(".hero-img")) {
+      heroCard.querySelector(".hero-img").src = cachedSlides[0].url;
+    }
+    if (renderSlides && window.skSupabase && typeof window.skSupabase.getHeroSlides === "function") {
       window.skSupabase.getHeroSlides().then(slides => {
-        const heroCard = document.getElementById("heroImageCard");
-        if (!heroCard || !slides || slides.length === 0) return;
+        if (!heroCard || !slides || slides.length === 0) {
+          document.documentElement.classList.remove("hero-image-pending");
+          return;
+        }
 
         if (slides.length === 1) {
           heroCard.innerHTML = `<img src="${slides[0].url}" alt="Showcase Software Kasir & ERP" class="hero-img" onerror="this.onerror=null; this.src='assets/hero.png?v=2';">`;
+          document.documentElement.classList.remove("hero-image-pending");
           return;
         }
 
@@ -284,7 +326,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         heroCard.addEventListener("mouseleave", startAutoPlay);
 
         startAutoPlay();
-      }).catch(err => console.warn("Hero slides load error:", err));
+        document.documentElement.classList.remove("hero-image-pending");
+      }).catch(err => {
+        document.documentElement.classList.remove("hero-image-pending");
+        console.warn("Hero slides load error:", err);
+      });
     }
   }
 
@@ -608,13 +654,14 @@ document.addEventListener("DOMContentLoaded", async () => {
      Event Listeners setup
      ========================================== */
   function setupEventListeners() {
-    filterButtons.forEach(btn => {
-      btn.addEventListener("click", () => {
-        filterButtons.forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentCategory = btn.getAttribute("data-category");
+    const filtersContainer = document.getElementById("softwareCategoryFilters");
+    if (filtersContainer) filtersContainer.addEventListener("click", event => {
+      const btn = event.target.closest(".filter-btn");
+      if (!btn || !filtersContainer.contains(btn)) return;
+      filtersContainer.querySelectorAll(".filter-btn").forEach(button => button.classList.remove("active"));
+      btn.classList.add("active");
+      currentCategory = btn.getAttribute("data-category");
         renderProducts();
-      });
     });
 
     if (searchInput) {

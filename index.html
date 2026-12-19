@@ -3,6 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (() => {
+      const root = document.documentElement;
+      root.classList.add("no-transition");
+      root.classList.add("cms-pending");
+      try {
+        const theme = localStorage.getItem("sk_theme");
+        root.setAttribute("data-theme", theme === "light" ? "light" : "dark");
+        const slides = JSON.parse(localStorage.getItem("sk_hero_slides_cache") || "null");
+        if (!(Array.isArray(slides) && slides.length)) root.classList.add("hero-image-pending");
+      } catch (error) {
+        root.setAttribute("data-theme", "dark");
+        root.classList.add("cms-pending");
+        root.classList.add("hero-image-pending");
+      }
+      window.setTimeout(() => root.classList.remove("hero-image-pending"), 5000);
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("no-transition")));
+    })();
+  </script>
   <title>SoftwareKatalog.id - Software Kasir POS & ERP Bisnis Modern</title>
   <meta name="description" content="Katalog software komputer & aplikasi kasir POS, inventaris gudang, restoran, apotek, dan servis terpercaya dengan lisensi lifetime sekali bayar.">
   <meta name="keywords" content="software kasir, aplikasi pos, software minimarket, software restoran, software inventaris, software apotek, software laundry, software bengkel, lisensi lifetime">
@@ -22,7 +42,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=3.0">
+  <link rel="stylesheet" href="css/styles.css?v=4.0">
 </head>
 <body>
 
@@ -424,9 +444,9 @@
   <!-- JavaScript Modules -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/runtimeConfig.js"></script>
-  <script src="js/supabaseClient.js?v=5.0"></script>
-  <script src="js/softwareData.js?v=7.0"></script>
-  <script src="js/app.js?v=6.0"></script>
+  <script src="js/supabaseClient.js?v=6.0"></script>
+  <script src="js/softwareData.js?v=8.0"></script>
+  <script src="js/app.js?v=7.0"></script>
 
   <!-- Vercel Analytics -->
   <script>

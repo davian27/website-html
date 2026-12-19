@@ -471,11 +471,41 @@ function applySiteContentSnapshot(snapshot) {
   return true;
 }
 
+const SITE_CONTENT_CACHE_KEY = "cached_site_content";
+
+function readCachedSiteContentSnapshot() {
+  try {
+    const snapshot = JSON.parse(localStorage.getItem(SITE_CONTENT_CACHE_KEY) || "null");
+    return snapshot && snapshot.data && typeof snapshot.data === "object" ? snapshot : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function cacheSiteContentSnapshot(snapshot) {
+  if (!snapshot || !snapshot.data || typeof snapshot.data !== "object") return false;
+  try {
+    localStorage.setItem(SITE_CONTENT_CACHE_KEY, JSON.stringify(snapshot));
+    return true;
+  } catch (error) {
+    console.warn("Cache konten situs tidak dapat disimpan:", error);
+    return false;
+  }
+}
+
+// Apply the last successful cloud snapshot before the page app reads its data.
+const cachedSiteContentSnapshot = readCachedSiteContentSnapshot();
+window.SK_HAS_CACHED_SITE_CONTENT = Boolean(cachedSiteContentSnapshot);
+if (cachedSiteContentSnapshot) applySiteContentSnapshot(cachedSiteContentSnapshot);
+
 async function loadSiteContentFromCloud() {
   if (!window.skSupabase || !window.skSupabase.getSiteContent) return false;
   try {
     const snapshot = await window.skSupabase.getSiteContent();
-    return snapshot ? applySiteContentSnapshot(snapshot) : false;
+    if (!snapshot || !applySiteContentSnapshot(snapshot)) return false;
+    cacheSiteContentSnapshot(snapshot);
+    window.dispatchEvent(new CustomEvent("site-content-updated"));
+    return true;
   } catch (error) {
     console.warn("Gagal memuat konten cloud; memakai salinan lokal/default:", error);
     return false;
@@ -486,7 +516,10 @@ async function saveSiteContentToCloud() {
   if (!window.skSupabase || !window.skSupabase.saveSiteContent) {
     throw new Error("Supabase belum tersedia. Periksa koneksi dan konfigurasi Supabase.");
   }
-  return window.skSupabase.saveSiteContent(createSiteContentSnapshot());
+  const snapshot = createSiteContentSnapshot();
+  const saved = await window.skSupabase.saveSiteContent(snapshot);
+  if (saved) cacheSiteContentSnapshot(snapshot);
+  return saved;
 }
 
 function resetAllDataToDefault() {

@@ -160,6 +160,15 @@
     return cached ? JSON.parse(cached) : fallback;
   }
 
+  function getCachedHeroSlides() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(STORAGE_KEY_HERO_SLIDES) || "null");
+      return Array.isArray(cached) && cached.length ? cached : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
   /**
    * Upload foto Hero Slide baru ke Supabase Storage Bucket ('katalog-assets')
    */
@@ -325,6 +334,7 @@
       if (error) throw error;
     },
     getHeroSlides: getHeroSlidesFromSupabase,
+    getCachedHeroSlides,
     uploadHeroSlide: uploadHeroSlideToSupabase,
     deleteHeroSlide: deleteHeroSlideFromSupabase,
     uploadSoftwareImage: uploadSoftwareImageToSupabase,
