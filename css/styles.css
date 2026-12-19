@@ -1112,6 +1112,11 @@ button, input, select {
   gap: 1rem;
 }
 
+.feature-detail-card > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+
 .feature-detail-icon {
   width: 40px;
   height: 40px;
@@ -1129,11 +1134,14 @@ button, input, select {
   font-weight: 700;
   font-size: 0.98rem;
   margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
 }
 
 .feature-detail-desc {
   font-size: 0.85rem;
   color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Specs List */
@@ -1155,11 +1163,15 @@ button, input, select {
   font-weight: 600;
   color: var(--text-secondary);
   width: 35%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .specs-val {
   color: var(--text-primary);
   font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Pricing Grid */
